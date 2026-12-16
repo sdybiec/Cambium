@@ -116,6 +116,7 @@ The trajectory is already pointed here; the design makes it authoritative rather
 |---|---|---|
 | Read a `.evolution` at runtime | `ResourceEvolutionSource` | the runtime read path for the snapshot |
 | Emit the snapshot from the build | `write-evolution` (`WriteEvolutionMojo` → `WriteEvolutionCli`) | produce the committed snapshot |
+| Emit the Sapwood manifest from the build | `write-manifest` (`WriteManifestMojo` → `WriteManifestMain`, forked) | give Sapwood's TypeScript generator the lineage, packaged in the model's jar |
 | Drift check (two-way) | `check-evolution` (`EvolutionResourceCheckEngine`) | structural (missing + orphan) and overlay (dangling handler) drift — §6 |
 | Aggregate across projects | `StandaloneProjectMap` | derive the structural layer (incl. living/legacy split) |
 | Option keys (today hardcoded) | `AbstractEvolutionBuilder.create{Load,Save}OptionKeys()` | source values move into the overlay |

@@ -12,6 +12,17 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+### Added
+- **`emodel:write-manifest` writes the evolution manifest for Sapwood.** Bound to `process-classes`, it writes
+  `<model>.evolution.json` into the build output on every build, so it ships in the model's jar and is never older
+  than the lineage it comes from. The manifest lists the model versions in order, each with its file extension and
+  content type and its packages, by `.ecore` or `.genmodel` path and content hash; Sapwood's TypeScript code
+  generator builds one npm package from it. Package files read from other jars or bundles are copied beside it,
+  keeping their `model/<host>/<Model>/<version>/` paths. Sapwood for Java writes the manifest, so the project
+  depends on `dev.sapwood:sapwood-java`; the plugin loads it from the project's classpath and has no dependency of
+  its own on Sapwood. The goal forks a JVM over the project's runtime and compile classpaths, so the standalone
+  project scan sees the model's bundles and `provided` jars such as the Eclipse runtime are available.
+
 ## [2.1.1] — 2026-12-11
 
 ### Fixed

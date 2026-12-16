@@ -82,13 +82,8 @@ final class WriteEvolutionRunner {
 		}
 	}
 
-	private static ClassLoader buildProjectClassLoader(MavenProject project) throws NotRunnableException {
-		List<String> elements;
-		try {
-			elements = project.getRuntimeClasspathElements();
-		} catch (DependencyResolutionRequiredException e) {
-			throw new NotRunnableException("the project's runtime classpath is not resolved", e);
-		}
+	static ClassLoader buildProjectClassLoader(MavenProject project) throws NotRunnableException {
+		List<String> elements = projectClasspath(project, false);
 		List<URL> urls = new ArrayList<URL>();
 		for (String element : elements) {
 			try {
@@ -98,5 +93,27 @@ final class WriteEvolutionRunner {
 			}
 		}
 		return new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getSystemClassLoader().getParent());
+	}
+
+	/**
+	 * The project's runtime classpath and, with {@code withProvided}, its compile classpath too, so
+	 * {@code provided} dependencies (such as the Eclipse runtime a model project expects its IDE to
+	 * supply) are on it for a goal that runs at build time.
+	 */
+	static List<String> projectClasspath(MavenProject project, boolean withProvided) throws NotRunnableException {
+		List<String> elements = new ArrayList<String>();
+		try {
+			elements.addAll(project.getRuntimeClasspathElements());
+			if (withProvided) {
+				for (String element : project.getCompileClasspathElements()) {
+					if (!elements.contains(element)) {
+						elements.add(element);
+					}
+				}
+			}
+		} catch (DependencyResolutionRequiredException e) {
+			throw new NotRunnableException("the project's classpath is not resolved", e);
+		}
+		return elements;
 	}
 }
