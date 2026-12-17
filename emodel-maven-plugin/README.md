@@ -16,7 +16,7 @@ engines (and, for `batch-upgrade`, over the `emodel` runtime). Goal prefix: **`e
 | `emodel:adopt` | Brown-field: adopt an existing EMF model |
 | `emodel:generate-runtime` | Generate the `<Model>Upgrade` runtime facade |
 | `emodel:write-evolution` | Re-emit a portable `<model>.evolution` snapshot (for scan-free read-mode) |
-| `emodel:write-manifest` | Write the evolution manifest for Sapwood's TypeScript code generator on every build, into the build output with the package files it names (the project depends on `dev.sapwood:sapwood-java`) |
+| `emodel:write-manifest` | Write the evolution manifest for Sapwood's TypeScript code generator on every build, into the build output with the package files it names (the project depends on `com.humanfactor.sapwood:sapwood-java`, 0.1.0 or later, from Maven Central) |
 | `emodel:check-evolution` | Check that a committed `.evolution` snapshot is current with the lineage |
 | `emodel:lineage-doc` / `status` / `check-lineage` / `check-copier-targets` | Lineage docs & guards |
 | `emodel:batch-upgrade` | Bulk-upgrade real instances (drives the runtime CLI) |

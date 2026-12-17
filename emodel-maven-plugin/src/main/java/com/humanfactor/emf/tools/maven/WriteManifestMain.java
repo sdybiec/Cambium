@@ -59,7 +59,7 @@ public final class WriteManifestMain {
 				writer = Class.forName(WRITER_CLASS, true, loader);
 			} catch (ClassNotFoundException e) {
 				err.println("could not find " + WRITER_CLASS + " on the project's classpath; "
-						+ "add a dependency on dev.sapwood:sapwood-java");
+						+ "add a dependency on com.humanfactor.sapwood:sapwood-java");
 				return EXIT_ERROR;
 			}
 			Method write = null;
