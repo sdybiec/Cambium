@@ -19,7 +19,7 @@ import org.apache.maven.project.MavenProject;
  * folder holds every file it names.
  *
  * <p>The evolution comes from the model's {@code <Model>Upgrade} facade; Sapwood for Java writes
- * the manifest, so the project depends on {@code dev.sapwood:sapwood-java}. The goal forks a JVM
+ * the manifest, so the project depends on {@code com.humanfactor.sapwood:sapwood-java}. The goal forks a JVM
  * over the project's runtime and compile classpaths, so {@code provided} dependencies such as the
  * Eclipse runtime, which reading a {@code .genmodel} needs, are on it too. See
  * {@link WriteManifestRunner} and {@link WriteManifestMain}.

@@ -75,7 +75,7 @@ class WriteManifestTest {
 			}
 		}) {
 			assertEquals(WriteManifestMain.EXIT_ERROR, execute(withoutWriter, GENERATED, dir.resolve("m.json").toString()));
-			assertTrue(errors().contains("dev.sapwood:sapwood-java"), errors());
+			assertTrue(errors().contains("com.humanfactor.sapwood:sapwood-java"), errors());
 		}
 	}
 
