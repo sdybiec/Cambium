@@ -2,7 +2,7 @@
 
 The **out-of-core** Cambium example: an Extended Library model too large to load at once, in the real version,
 split into partitions and migrated one partition at a time. It uses
-[`emodel-partitioning`](../../emodel-partitioning) and [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/),
+[`emodel-partitioning`](../../emodel-partitioning) and [Tessera](https://sdybiec.github.io/Tessera/),
 on **generated** model code.
 
 > Walkthroughs: [migrating it with the driver](../../docs/EModel-Partitioned-Example-Walkthrough.md), and

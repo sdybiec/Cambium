@@ -127,7 +127,7 @@ nav:
       - Glossary & object model: EModel-Glossary.md
       - "API reference (javadoc.io): emodel": https://javadoc.io/doc/com.humanfactor.emf/emodel
       - "API reference (javadoc.io): emodel-partitioning": https://javadoc.io/doc/com.humanfactor.emf/emodel-partitioning
-      - "Tessera documentation": https://sdybiec.github.io/EMF-Model-Partitioning/
+      - "Tessera documentation": https://sdybiec.github.io/Tessera/
       - Framework specification: EModel-Framework-Specification.md
       - Versioning & API policy: EModel-Versioning-and-API-Policy.md
       - Brown-field adoption spec: EModel-Brownfield-Adoption-Spec.md

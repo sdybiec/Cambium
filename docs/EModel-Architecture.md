@@ -59,7 +59,7 @@ Dependencies point **downward** — a module depends only on those in the same o
 | Module (dir) | artifactId | Pkg | What it is |
 |---|---|---|---|
 | `emodel` | `emodel` | bundle | **The core.** EModel metamodel + runtime upgrade engine + copiers + registries + version/batch-upgrade API. Everything else depends on this. |
-| `emodel-partitioning` | `emodel-partitioning` | jar | **Out-of-core migration** of a model partitioned by [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/), one partition at a time; depends on `emodel` and Tessera. Since 1.1.0; see [Migrating partitioned models](EModel-Partitioned-Migration.md). |
+| `emodel-partitioning` | `emodel-partitioning` | jar | **Out-of-core migration** of a model partitioned by [Tessera](https://sdybiec.github.io/Tessera/), one partition at a time; depends on `emodel` and Tessera. Since 1.1.0; see [Migrating partitioned models](EModel-Partitioned-Migration.md). |
 | `evolutionbuilder` | `…emodel.evolutionbuilder` | bundle | The `IEvolutionBuilder` SPI for **declaring a lineage** as an `EModelEvolution`. |
 | `projectmap.standalone` | `…util.projectmap.standalone` | bundle | **Standalone bootstrap** — reconstructs the package/migrator registries by scanning `java.class.path` for `plugin.xml`. |
 | `projectmap` | `…util.projectmap` | bundle | ProjectMap usable in **both** Eclipse and standalone. |

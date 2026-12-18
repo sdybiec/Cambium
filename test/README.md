@@ -14,7 +14,7 @@ Notable tests (JUnit, run under Surefire — `mvn -pl test test`):
 - `outofcore.*` — the end-to-end tests of out-of-core migration, the
   [emodel-partitioning](../emodel-partitioning) module
   ([design](../docs/EModel-Out-of-Core-Migration-Design.md#102-testing-and-documenting-beyond-the-spike)). An
-  ExtLibrary model partitioned by [Tessera](https://github.com/sdybiec/EMF-Model-Partitioning) is migrated
+  ExtLibrary model partitioned by [Tessera](https://github.com/sdybiec/Tessera) is migrated
   1.0.0 → 1.1.0 → 2.0.0 (→ 2.1.0, a second pass; → 2.2.0, an L2 pass that moves loans between branches) one
   partition at a time. The test classpath's `extlibrary.ecore`
   is ExtLibrary 1.0.0 and shadows the copy in Tessera's jar, so Tessera's workload generator builds instances of

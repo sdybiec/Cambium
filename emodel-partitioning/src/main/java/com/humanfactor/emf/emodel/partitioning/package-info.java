@@ -1,5 +1,5 @@
 /**
- * Out-of-core migration: migrates a model that <a href="https://sdybiec.github.io/EMF-Model-Partitioning/">Tessera</a>
+ * Out-of-core migration: migrates a model that <a href="https://sdybiec.github.io/Tessera/">Tessera</a>
  * has partitioned, one partition at a time, so that peak memory follows the largest partition rather than the
  * whole model.
  * <p>

@@ -347,7 +347,7 @@ Cambium 2.0 is a major release: the changes below are not compatible with 1.x.
 ### Added
 - **Out-of-core migration of partitioned models**, in a new module, **`emodel-partitioning`**
   (`com.humanfactor.emf:emodel-partitioning`). It migrates a model partitioned by
-  [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/) one partition at a time, so peak memory follows the
+  [Tessera](https://sdybiec.github.io/Tessera/) one partition at a time, so peak memory follows the
   largest partition, not the whole model. In the scheduled *Large models* run, 890,000 objects migrate in 56–80 MB,
   against 768–896 MB full-DOM. This is the design's phase P1, with L1 steps (P4) too; the user guide is
   [Migrating partitioned models](docs/EModel-Partitioned-Migration.md). The module provides:
@@ -500,7 +500,7 @@ The first public release, and the first on Maven Central.
   [RELEASING.md](RELEASING.md#publish-to-maven-central) has the one-time setup (namespace, Portal token, GPG key,
   four repository secrets) and the steps for each release.
 - **A design for out-of-core migration** (`docs/EModel-Out-of-Core-Migration-Design.md`, roadmap PR-6 cut B):
-  migrating models partitioned by [Tessera](https://github.com/sdybiec/EMF-Model-Partitioning) one partition at a
+  migrating models partitioned by [Tessera](https://github.com/sdybiec/Tessera) one partition at a
   time, so peak memory follows the largest partition. It classifies migration steps by locality, designs a
   partition-scoped copier that never resolves proxies, an offline driver committed atomically through Tessera's
   manifest, and upgrade on load per partition, with a phased plan starting from a measuring spike. A proposal;
