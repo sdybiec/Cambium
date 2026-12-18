@@ -77,7 +77,7 @@
     </dependency>
     <dependency>
       <!-- The out-of-core migration, for its end-to-end tests (com.humanfactor.emf.emodel.outofcore). It brings
-           Tessera (https://github.com/sdybiec/EMF-Model-Partitioning), whose generator builds and partitions the
+           Tessera (https://github.com/sdybiec/Tessera), whose generator builds and partitions the
            test models; the Large models workflow overrides its version with -Dtessera.version. -->
       <groupId>com.humanfactor.emf</groupId>
       <artifactId>emodel-partitioning</artifactId>

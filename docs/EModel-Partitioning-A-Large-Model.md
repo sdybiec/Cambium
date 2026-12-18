@@ -2,7 +2,7 @@
 
 > **From a model that is one large XMI file to one Cambium can migrate a partition at a time.** Out-of-core
 > migration, with the driver or on load, works on a model split by
-> [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/) into partitions. This page is about the choices that
+> [Tessera](https://sdybiec.github.io/Tessera/) into partitions. This page is about the choices that
 > make a partitioning work well, and how to check them. The mechanics are in
 > [Partition a model that is one file](EModel-Partitioned-Migration.md#partition-a-model-that-is-one-file); a run
 > through them, in the [partitioned example walkthrough](EModel-Partitioned-Example-Walkthrough.md#4-partition-it).

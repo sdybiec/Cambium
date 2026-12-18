@@ -116,7 +116,7 @@
     <eclipse.resources.version>3.22.0</eclipse.resources.version>
     <osgi.core.version>8.0.0</osgi.core.version>
     <slf4j.version>2.0.16</slf4j.version>
-    <!-- Tessera (https://github.com/sdybiec/EMF-Model-Partitioning), which emodel-partitioning builds on. A property
+    <!-- Tessera (https://github.com/sdybiec/Tessera), which emodel-partitioning builds on. A property
          so that the scheduled Large models workflow can build against Tessera's newest release
          (-Dtessera.version=...) and catch a change before a pin bump does. -->
     <tessera.version>2.1.0</tessera.version>

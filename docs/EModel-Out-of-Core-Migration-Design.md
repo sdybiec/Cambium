@@ -1,6 +1,6 @@
 # EModel Design: Out-of-Core Migration with Tessera
 
-> **Migrate a large model one partition at a time.** [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/)
+> **Migrate a large model one partition at a time.** [Tessera](https://sdybiec.github.io/Tessera/)
 > stores an EMF model as many XMI files, one per partition, each a complete piece of the containment tree, with
 > references between partitions written as URIs built from stable IDs. A partition therefore carries its own
 > version (its nsURI) and can be upgraded on its own while the rest of the model stays on disk. Peak memory
@@ -18,7 +18,7 @@ design for roadmap
 [PR-6](EModel-Production-Readiness-Roadmap.md#pr-6--large-model--streaming--out-of-core-support--p1--done-cut-a-safety--predictability-cut-b-out-of-core-for-partitioned-models-110)
 cut B, the "partitioned / fragmented resources" option that [Large models](EModel-Large-Models.md#the-ceiling--and-out-of-core)
 names as the way past the current ceiling. Where it depends on Tessera, it cites
-[Tessera's specification](https://sdybiec.github.io/EMF-Model-Partitioning/emf-model-partitioning-spec/) by
+[Tessera's specification](https://sdybiec.github.io/Tessera/emf-model-partitioning-spec/) by
 section (§n). §10.1 reports what the spike measured, and the sections it changed say so.
 
 ## 1. Problem: why the current engine has a ceiling
@@ -38,7 +38,7 @@ whole-graph copier cannot do that.
 ## 2. What Tessera provides
 
 Tessera is a separate EPL-2.0 framework for partitioning EMF models
-([repository](https://github.com/sdybiec/EMF-Model-Partitioning)). This design relies on these parts of it:
+([repository](https://github.com/sdybiec/Tessera)). This design relies on these parts of it:
 
 | Tessera | What it gives a migration |
 |---|---|
@@ -46,7 +46,7 @@ Tessera is a separate EPL-2.0 framework for partitioning EMF models
 | **Stable IDs and self-describing proxy URIs** (§9.2, §9.3). Every object referenced across a boundary has a stable, globally unique ID; a reference into another partition is the proxy `<base>/partitions/<targetFragmentRootId>.xmi#<targetObjectId>`. | A reference into another partition is a URI, not an object. It stays valid as long as the target keeps its ID and its partition, whatever happens to the target's class. |
 | **Lazy loading and eviction** (§7). Partitions load on demand through EMF proxy resolution; an `EvictionManager` unloads the least recently used under a count or byte budget, installed with `PartitionManager.installEviction`; a whole-model traversal respects the budget (§8.2). | Reading beyond one partition stays bounded. |
 | **Reverse-reference index** (§9.4). A sharded sidecar (`xref-index-*.properties`) records which partitions reference which objects. | When a migration moves an object to another partition, the partitions that point at it can be found without loading the model. |
-| **Atomic multi-partition commit** ([ADR 0007](https://github.com/sdybiec/EMF-Model-Partitioning/blob/main/docs/adr/0007-manifest-single-cas-commit.md)). `ManifestCommit` stages new partition versions, then publishes them with a single compare-and-set of one manifest; `LocalManifestCommit` does the same on a local file system. | A migrated model becomes visible all at once, or not at all. A reader never sees half the partitions at the new version. |
+| **Atomic multi-partition commit** ([ADR 0007](https://github.com/sdybiec/Tessera/blob/main/docs/adr/0007-manifest-single-cas-commit.md)). `ManifestCommit` stages new partition versions, then publishes them with a single compare-and-set of one manifest; `LocalManifestCommit` does the same on a local file system. | A migrated model becomes visible all at once, or not at all. A reader never sees half the partitions at the new version. |
 | **Store backends** (§13). Partitions go through the `ResourceSet`'s URI handling, so they can live on an object store as well as on disk. | The same migration works for remote models. |
 
 Two Tessera requirements become requirements on migrated models (§7 below): **stable IDs** on every object

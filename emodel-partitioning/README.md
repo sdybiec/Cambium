@@ -1,6 +1,6 @@
 # emodel-partitioning — out-of-core migration
 
-Migrates a model partitioned by [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/) one partition at a
+Migrates a model partitioned by [Tessera](https://sdybiec.github.io/Tessera/) one partition at a
 time, so peak memory follows the largest partition, not the whole model. New in 1.1.0. It is in
 `com.humanfactor.emf.emodel.partitioning` and depends on [emodel](../emodel) and on Tessera
 (`com.humanfactor.emf:partitioning`) 2.1 or later. Since 1.2.0 it is an OSGi bundle, `com.humanfactor.emf.emodel.partitioning`,

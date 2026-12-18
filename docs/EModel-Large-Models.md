@@ -68,7 +68,7 @@ partitioned by Tessera, in `emodel-partitioning` ([Migrating partitioned models]
    the out-of-core spike's two-step migration of a generated model needed **five to six times the size of its
    XMI**: 320 to 384 MB of heap for about 60 MB of XMI, 356,000 objects. If that fits, with headroom, in the heap you can give
    a migration, use the full-DOM engine. It is built, supported and, at that size, faster (16 s against 19 s).
-2. **Out-of-core needs the model partitioned**, by [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/),
+2. **Out-of-core needs the model partitioned**, by [Tessera](https://sdybiec.github.io/Tessera/),
    on a containment reference that splits the model into many similar pieces. Every version of the metamodel must
    keep stable IDs, containment proxies and Tessera's fragmenting annotation on that reference
    ([§7 of the design](EModel-Out-of-Core-Migration-Design.md#7-requirements-on-models-and-tooling)). To partition
@@ -114,7 +114,7 @@ DOM needs a different migration model (roadmap PR-6 cut B/C):
   containment), migrated fragment-by-fragment so only a bounded working set is resident at a time. Requires
   fragmented input and careful cross-fragment reference handling. **Built, since 1.1.0:**
   [Migrating partitioned models](EModel-Partitioned-Migration.md) does this on models partitioned by
-  [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/), so that peak memory follows the largest
+  [Tessera](https://sdybiec.github.io/Tessera/), so that peak memory follows the largest
   partition rather than the whole model: a 356,000-object model migrates in a 28 MB heap, where the full-DOM
   migration needs 320 MB ([design and measurements](EModel-Out-of-Core-Migration-Design.md)).
 - **A lazy-loading store** (CDO or a binary/DB-backed resource) — migrate object-by-object while the store

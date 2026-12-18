@@ -1,7 +1,7 @@
 # Migrating partitioned models
 
 > **Migrate a model too large for the heap, one partition at a time.** If a model is partitioned by
-> [Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/), the `emodel-partitioning` module migrates it
+> [Tessera](https://sdybiec.github.io/Tessera/), the `emodel-partitioning` module migrates it
 > partition by partition. The heap it needs follows the **largest partition**, not the whole model. It writes
 > nothing to the model until every partition has migrated and the result has been checked, then publishes it all
 > at once. New in 1.1.0.
