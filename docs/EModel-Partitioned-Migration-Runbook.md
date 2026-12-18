@@ -132,5 +132,5 @@ mvn com.humanfactor.emf:emodel-maven-plugin:partitioned-upgrade \
 
 A pipeline can rehearse every release on a copy of production with `-Demf.dryRun=true`, and fail the release if
 the migration fails or the verifier finds a problem. Cambium's own
-[Large models workflow](https://github.com/sdybiec/EMF-Model-Evolution/actions/workflows/large-models.yml) runs
+[Large models workflow](https://github.com/sdybiec/Cambium/actions/workflows/large-models.yml) runs
 generated models of 4,000 and 10,000 branches every week, measuring the smallest heap each engine needs.

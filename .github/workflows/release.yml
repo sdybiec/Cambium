@@ -88,7 +88,7 @@ jobs:
           # GitHub Packages answers a GET for a published file with a 302 redirect to its storage, not a
           # 200, so any 2xx/3xx means "published"; only a 404 means "absent". Anything else (401, 5xx, no
           # connection) is an error: deploying on an unknown answer is how this guard once let a 409 through.
-          POM_URL="https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution/com/humanfactor/emf/emodel-parent/${RELEASE_VERSION}/emodel-parent-${RELEASE_VERSION}.pom"
+          POM_URL="https://maven.pkg.github.com/sdybiec/Cambium/com/humanfactor/emf/emodel-parent/${RELEASE_VERSION}/emodel-parent-${RELEASE_VERSION}.pom"
           HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$POM_URL" || echo "000")
           case "$HTTP_CODE" in
             2??|3??)

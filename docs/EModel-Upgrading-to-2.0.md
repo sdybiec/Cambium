@@ -2,7 +2,7 @@
 
 Cambium 2.0 is a major release: a few changes are not compatible with 1.x. This page says, for each, whether it
 affects you and what to change. Everything else in 2.0 is new, and changes nothing until you use it. The full list
-is in the [changelog](https://github.com/sdybiec/EMF-Model-Evolution/blob/main/CHANGELOG.md).
+is in the [changelog](https://github.com/sdybiec/Cambium/blob/main/CHANGELOG.md).
 
 ## In short
 

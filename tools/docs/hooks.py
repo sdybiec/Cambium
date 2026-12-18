@@ -24,7 +24,7 @@ from mkdocs.structure.files import File
 
 log = logging.getLogger("mkdocs.hooks.cambium")
 
-REPO_URL = "https://github.com/sdybiec/EMF-Model-Evolution"
+REPO_URL = "https://github.com/sdybiec/Cambium"
 BRANCH = "main"
 
 # Site page -> repository file it is generated from. Module READMEs are added to these by on_files.

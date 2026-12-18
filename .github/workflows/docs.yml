@@ -1,5 +1,5 @@
 # Builds the docs site (mkdocs.yml) in strict mode, so a broken link, a missing #anchor or a page left out of the
-# nav fails the check, and publishes it to GitHub Pages (https://sdybiec.github.io/EMF-Model-Evolution/) from main.
+# nav fails the check, and publishes it to GitHub Pages (https://sdybiec.github.io/Cambium/) from main.
 # A pull request only builds; its site is kept as the docs-site artifact for review. It runs on every change, not
 # only docs/ ones, because the docs link into the source tree: moving or deleting a linked file breaks a docs link
 # too. It also runs the release gate, which reads CHANGELOG.md. Publishing needs Settings > Pages > Source set to

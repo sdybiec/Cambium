@@ -7,9 +7,9 @@
 site_name: Cambium
 site_description: Your EMF models grow; your data keeps up. Evolve EMF models across Ecore versions and migrate
   their persisted instances.
-site_url: https://sdybiec.github.io/EMF-Model-Evolution/
-repo_url: https://github.com/sdybiec/EMF-Model-Evolution
-repo_name: sdybiec/EMF-Model-Evolution
+site_url: https://sdybiec.github.io/Cambium/
+repo_url: https://github.com/sdybiec/Cambium
+repo_name: sdybiec/Cambium
 edit_uri: edit/main/docs/
 copyright: Cambium · Eclipse Public License 2.0
 
