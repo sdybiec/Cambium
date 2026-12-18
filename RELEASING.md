@@ -39,7 +39,7 @@ The version is a single source of truth (`release.version` in the root POM); eve
    `vX.Y.Z` (new), and as the target pick **the release commit's SHA** (Recent commits), not `main`: a
    branch moves, and the tag is made from wherever it points when you publish. Paste the changelog section
    as the notes, in the Write tab, as raw Markdown, with links to `docs/` made absolute
-   (`https://github.com/sdybiec/EMF-Model-Evolution/blob/vX.Y.Z/docs/…`). Publishing it creates the tag.
+   (`https://github.com/sdybiec/Cambium/blob/vX.Y.Z/docs/…`). Publishing it creates the tag.
    The `v` prefix is not optional — every compare link in `CHANGELOG.md` is built as `compare/vA...vB`
    and the release workflow fires on `v*`. The gate refuses a bare tag for that reason. (Locally, the same
    is `git tag -a vX.Y.Z -m "Cambium X.Y.Z" <release commit>` and pushing the tag.)
@@ -91,12 +91,12 @@ signatures. It publishes the same ten artifacts as GitHub Packages (listed
    must show as verified under Publishing → Namespaces. It already is, for ModelForge and Tessera; on a new
    account, add it and verify it with the DNS **TXT** record the Portal shows, on `humanfactor.com`.
 2. **Four repository secrets** in this repository (Settings → Secrets and variables → Actions, or `gh secret set
-   NAME --repo sdybiec/EMF-Model-Evolution`). Secrets are per repository, so ModelForge's are not visible here,
+   NAME --repo sdybiec/Cambium`). Secrets are per repository, so ModelForge's are not visible here,
    but the same token and key can be used:
    - `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`: a Portal user token (Account → *Generate User
      Token*), not the Portal login;
    - `GPG_PRIVATE_KEY`: the ASCII-armoured private signing key
-     (`gpg --armor --export-secret-keys KEY_ID | gh secret set GPG_PRIVATE_KEY --repo sdybiec/EMF-Model-Evolution`),
+     (`gpg --armor --export-secret-keys KEY_ID | gh secret set GPG_PRIVATE_KEY --repo sdybiec/Cambium`),
      whose public half is on a keyserver Central reads (`gpg --keyserver keyserver.ubuntu.com --send-keys KEY_ID`);
    - `GPG_PASSPHRASE`: its passphrase.
 
@@ -141,7 +141,7 @@ token: Central needs neither.
 The EModel framework's Maven artifacts are also published to this repository's **GitHub Packages** registry,
 so other projects depend on them instead of vendoring. This is independent of the Maven Central / p2 flow
 above: it uses the `github-packages` profile (which retargets `distributionManagement` at
-`https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution`) and **no GPG** — GitHub Packages does not
+`https://maven.pkg.github.com/sdybiec/Cambium`) and **no GPG** — GitHub Packages does not
 require signed artifacts. The framework's EMF runtime dependencies resolve from Maven Central.
 
 **What is published** (all `com.humanfactor.emf:*`, at `release.version`): `emodel`, `emodel-partitioning`
@@ -186,13 +186,13 @@ mvn -Prelease,github-packages -DskipTests deploy \
    <repositories>
      <repository>
        <id>github-emodel</id>
-       <url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</url>
+       <url>https://maven.pkg.github.com/sdybiec/Cambium</url>
      </repository>
    </repositories>
    <pluginRepositories>
      <pluginRepository>
        <id>github-emodel</id>
-       <url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</url>
+       <url>https://maven.pkg.github.com/sdybiec/Cambium</url>
      </pluginRepository>
    </pluginRepositories>
    ```

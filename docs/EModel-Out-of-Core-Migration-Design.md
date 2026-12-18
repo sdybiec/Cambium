@@ -478,7 +478,7 @@ step is L1 again (a book's new `authorName` is its author's name, and system-wid
 partition), so 1.0.0 → 2.1.0 runs in two passes. And 2.0.0 gained `Book.recommendedBy`, typed by the abstract
 `Person`, which tests set to borrowers in other partitions.
 
-1. **A scheduled large-model workflow**: [*Large models*](https://github.com/sdybiec/EMF-Model-Evolution/actions/workflows/large-models.yml)
+1. **A scheduled large-model workflow**: [*Large models*](https://github.com/sdybiec/Cambium/actions/workflows/large-models.yml)
    (`.github/workflows/large-models.yml`), weekly and by hand, on Linux, Windows and macOS. It runs the
    out-of-core tests, then `OutOfCoreHeapSweep` at 4,000 and 10,000 branches: for each of the out-of-core
    migration with either reader, the full-DOM migration and the oracle (item 2) checking the out-of-core result,
@@ -491,7 +491,7 @@ partition), so 1.0.0 → 2.1.0 runs in two passes. And 2.0.0 gained `Book.recomm
    the oracle 24 MB to check the 356,021-object result: no problems, and the fingerprint unchanged but for the
    chain's own changes. The search took about nine minutes.
 
-    The workflow's first run ([46572924310](https://github.com/sdybiec/EMF-Model-Evolution/actions/runs/46572924310),
+    The workflow's first run ([46572924310](https://github.com/sdybiec/Cambium/actions/runs/46572924310),
     1.0.0 → 2.0.0, Java 21, two runs per step) gave the smallest `-Xmx` (serial GC) at which each completed, and
     the time of the last run. The oracle found no problems on any of them.
 

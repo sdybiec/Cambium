@@ -182,4 +182,4 @@ Freeze and Bump, which keeps the baseline as version 1.0.0; until then the Linea
 Run the **Doc captures** workflow (Actions ▸ Doc captures ▸ Run workflow) after a change to the tooling's UI. It
 builds Cambium with its Eclipse tooling, drives the four workflows in Eclipse under a virtual display, and opens a
 pull request with the new captures. To run it locally, you need a JDK 25, Xvfb and ffmpeg; see the module's
-[README](https://github.com/sdybiec/EMF-Model-Evolution/tree/main/releng/com.humanfactor.emf.emodel.ui.docshots).
+[README](https://github.com/sdybiec/Cambium/tree/main/releng/com.humanfactor.emf.emodel.ui.docshots).

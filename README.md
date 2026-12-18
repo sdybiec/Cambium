@@ -30,7 +30,7 @@ backs both a Maven toolchain and an Eclipse plug-in.
 Brand assets and guidelines: [`docs/branding/`](docs/branding/README.md).
 
 All of this, with every module's README, is also a searchable site:
-**[sdybiec.github.io/EMF-Model-Evolution](https://sdybiec.github.io/EMF-Model-Evolution/)**.
+**[sdybiec.github.io/Cambium](https://sdybiec.github.io/Cambium/)**.
 
 ## Build
 

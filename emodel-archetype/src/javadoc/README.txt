@@ -8,4 +8,4 @@ Generate a project with it:
 
   mvn archetype:generate -DarchetypeGroupId=com.humanfactor.emf -DarchetypeArtifactId=emodel-archetype -DarchetypeVersion=<version>
 
-Documentation: https://sdybiec.github.io/EMF-Model-Evolution/
+Documentation: https://sdybiec.github.io/Cambium/

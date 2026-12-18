@@ -14,7 +14,7 @@
   <description>Cambium: an extensible framework for upgrading EMF model instances across Ecore model evolution.</description>
   <!-- Every module inherits this url unchanged (child.project.url.inherit.append.path above), rather than
        with its artifactId appended, which would name pages the site does not have. -->
-  <url>https://sdybiec.github.io/EMF-Model-Evolution/</url>
+  <url>https://sdybiec.github.io/Cambium/</url>
 
   <organization>
     <name>Human Factor</name>
@@ -41,14 +41,14 @@
   <scm child.scm.connection.inherit.append.path="false"
        child.scm.developerConnection.inherit.append.path="false"
        child.scm.url.inherit.append.path="false">
-    <url>https://github.com/sdybiec/EMF-Model-Evolution</url>
-    <connection>scm:git:https://github.com/sdybiec/EMF-Model-Evolution.git</connection>
-    <developerConnection>scm:git:https://github.com/sdybiec/EMF-Model-Evolution.git</developerConnection>
+    <url>https://github.com/sdybiec/Cambium</url>
+    <connection>scm:git:https://github.com/sdybiec/Cambium.git</connection>
+    <developerConnection>scm:git:https://github.com/sdybiec/Cambium.git</developerConnection>
   </scm>
 
   <issueManagement>
     <system>GitHub</system>
-    <url>https://github.com/sdybiec/EMF-Model-Evolution/issues</url>
+    <url>https://github.com/sdybiec/Cambium/issues</url>
   </issueManagement>
 
   <modules>
@@ -129,9 +129,9 @@
          Nexus/Artifactory; credentials live in settings.xml, never here. Maven Central does not use them: the
          `central` profile publishes through the Central Portal instead (see RELEASING.md). -->
     <publish.releases.id>github</publish.releases.id>
-    <publish.releases.url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</publish.releases.url>
+    <publish.releases.url>https://maven.pkg.github.com/sdybiec/Cambium</publish.releases.url>
     <publish.snapshots.id>github</publish.snapshots.id>
-    <publish.snapshots.url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</publish.snapshots.url>
+    <publish.snapshots.url>https://maven.pkg.github.com/sdybiec/Cambium</publish.snapshots.url>
   </properties>
 
   <!-- Inert for normal build/install; consulted only by `mvn deploy` (the publish step in RELEASING.md). -->
@@ -544,9 +544,9 @@
       <id>github-packages</id>
       <properties>
         <publish.releases.id>github</publish.releases.id>
-        <publish.releases.url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</publish.releases.url>
+        <publish.releases.url>https://maven.pkg.github.com/sdybiec/Cambium</publish.releases.url>
         <publish.snapshots.id>github</publish.snapshots.id>
-        <publish.snapshots.url>https://maven.pkg.github.com/sdybiec/EMF-Model-Evolution</publish.snapshots.url>
+        <publish.snapshots.url>https://maven.pkg.github.com/sdybiec/Cambium</publish.snapshots.url>
       </properties>
     </profile>
 

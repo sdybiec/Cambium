@@ -99,7 +99,7 @@ Out-of-core, choose next between the driver, run offline, and upgrade on load, a
 
 **Current figures.** The numbers above are from the design's
 [spike results](EModel-Out-of-Core-Migration-Design.md#101-the-p0-spike). The weekly
-[Large models workflow](https://github.com/sdybiec/EMF-Model-Evolution/actions/workflows/large-models.yml)
+[Large models workflow](https://github.com/sdybiec/Cambium/actions/workflows/large-models.yml)
 measures them again on Linux, Windows and macOS, at 4,000 and 10,000 branches: the smallest heap for each engine,
 and for the partition-by-partition check of the out-of-core result. Each run's summary has the table.
 

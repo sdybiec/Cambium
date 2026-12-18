@@ -23,6 +23,12 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
   its own on Sapwood. The goal forks a JVM over the project's runtime and compile classpaths, so the standalone
   project scan sees the model's bundles and `provided` jars such as the Eclipse runtime are available.
 
+### Changed
+- **The repository is now `sdybiec/Cambium`**, renamed from `sdybiec/EMF-Model-Evolution` to match the product. The
+  docs site moves to <https://sdybiec.github.io/Cambium/>; the old site address is not redirected. Maven coordinates and
+  Java packages are unchanged, and GitHub redirects old repository, clone and issue links. If you resolve Cambium from
+  GitHub Packages, change the repository URL in your `settings.xml` or POM to `https://maven.pkg.github.com/sdybiec/Cambium`.
+
 ## [2.1.1] — 2026-12-11
 
 ### Fixed
@@ -523,7 +529,7 @@ The first public release, and the first on Maven Central.
   smallest heap for each engine at 4,000 and 10,000 branches, and runs the tests against Tessera's newest
   release. [Large models](docs/EModel-Large-Models.md#does-it-fit-full-dom-or-out-of-core) gains a guide to
   choosing between full-DOM and out-of-core migration.
-- **A docs site, [sdybiec.github.io/EMF-Model-Evolution](https://sdybiec.github.io/EMF-Model-Evolution/), built
+- **A docs site, [sdybiec.github.io/Cambium](https://sdybiec.github.io/Cambium/), built
   from `docs/` with MkDocs Material** (`mkdocs.yml`; `pip install -r tools/docs/requirements.txt`, then
   `mkdocs serve`). The pages are the same files that read on GitHub: `tools/docs/hooks.py` adds `README.md` as the
   home page, the top-level CHANGELOG/CONTRIBUTING/RELEASING under Project and every module `README.md` under
@@ -700,14 +706,14 @@ rename detection, `reconcile-migrator`, `generate-runtime`, `doctor`, `lineage-d
 tooling (wizards, Lineage view, marker quick-fixes, batch-upgrade launch), the Maven archetype, the
 Tycho feature + p2 update site, and the batch/single CLIs.
 
-[Unreleased]: https://github.com/sdybiec/emf-model-evolution/compare/v2.1.1...HEAD
-[2.1.1]: https://github.com/sdybiec/emf-model-evolution/compare/v2.1.0...v2.1.1
-[2.1.0]: https://github.com/sdybiec/emf-model-evolution/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/sdybiec/emf-model-evolution/compare/v1.3.0...v2.0.0
-[1.3.0]: https://github.com/sdybiec/emf-model-evolution/compare/v1.2.1...v1.3.0
-[1.2.1]: https://github.com/sdybiec/emf-model-evolution/compare/v1.2.0...v1.2.1
-[1.2.0]: https://github.com/sdybiec/emf-model-evolution/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/sdybiec/emf-model-evolution/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/sdybiec/emf-model-evolution/compare/v4.2.3...v1.0.0
-[4.2.3]: https://github.com/sdybiec/emf-model-evolution/compare/v4.2.1...v4.2.3
-[4.2.1]: https://github.com/sdybiec/emf-model-evolution/releases/tag/v4.2.1
+[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/sdybiec/Cambium/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/sdybiec/Cambium/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/sdybiec/Cambium/compare/v1.3.0...v2.0.0
+[1.3.0]: https://github.com/sdybiec/Cambium/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/sdybiec/Cambium/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/sdybiec/Cambium/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/sdybiec/Cambium/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/sdybiec/Cambium/compare/v4.2.3...v1.0.0
+[4.2.3]: https://github.com/sdybiec/Cambium/compare/v4.2.1...v4.2.3
+[4.2.1]: https://github.com/sdybiec/Cambium/releases/tag/v4.2.1

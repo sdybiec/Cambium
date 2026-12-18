@@ -103,7 +103,7 @@ Mirror the jars as three sibling Maven modules under the existing reactor, so th
 corpus is versioned in-repo and the harness runs as a normal test build:
 
 ```
-EMF-Model-Evolution/
+Cambium/
 ├─ emodel/                      (framework — exists)
 ├─ projectmap[.standalone]/     (exists)
 ├─ emodel.test.model.library/   NEW  current generated model (2.3.0)
