@@ -109,6 +109,7 @@ nav:
       - Code generation with ModelForge: EMF-Codegen-Maven-Plugin.md
       - Headless EMF code generation: Headless-Code-Generation.md
       - Packaging & deployment: Packaging-and-Deployment.md
+      - Rolling back and exporting: EModel-Downgrade.md
       - Instance formats: EModel-Instance-Formats.md
       - Large models: EModel-Large-Models.md
       - "Large models: choosing a strategy": EModel-Large-Model-Strategy.md
@@ -166,6 +167,7 @@ nav:
       - Living / legacy split: EModel-Living-Legacy-Split-Design.md
       - Model-driven v2 generation: EModel-V2-Model-Driven-Generation-Design.md
       - Out-of-core migration with Tessera: EModel-Out-of-Core-Migration-Design.md
+      - "Downgrade: rolling back and exporting": EModel-Downgrade-Design.md
   - Internals:
       - "Phase 1: implementation notes": Phase1-Implementation-Notes.md
       - "Phase 2: migrator registry": Phase2-Migrator-Registry.md

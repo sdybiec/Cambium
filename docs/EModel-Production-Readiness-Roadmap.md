@@ -28,12 +28,14 @@ runs (skip already-migrated, checkpoint); a machine-readable run manifest/audit 
 **Accept.** A kill -9 mid-run leaves every input either untouched or fully migrated; a manifest lists
 each file's outcome; `--dry-run` reports the plan without writing.
 
-### PR-2 · Guaranteed reversibility (verified backup / downgrade) — P0 — **DONE (backup+restore; downgrade deferred)**
+### PR-2 · Guaranteed reversibility (verified backup / downgrade) — P0 — **DONE (backup+restore; downgrade phase 1 in 2.3.0)**
 **Done.** Verified, hash-recorded backups (`backup-manifest.tsv`; the copy is verified before the
 original is overwritten) plus a one-command `RestoreCli` that reproduces the exact pre-upgrade bytes and
 verifies them against the manifest — covered by a corpus test (exact-byte restore; tampered-backup
-detection). **Deferred:** the optional downgrade path (migrators declaring an inverse) is a larger,
-separate feature; a verified backup already makes any upgrade safe to roll back.
+detection). **Downgrade, phase 1 (2.3.0):** opt-in inverse steps, a downgrade that measures and reports every value
+it cannot carry back, and `DowngradeCli` / `emodel:downgrade` to roll models back in place (all or nothing, with a
+verified backup) or export copies; see [Rolling back and exporting](EModel-Downgrade.md). Partitioned models and
+the IDE are phase 2.
 
 
 **Problem.** Migration is forward-only; combined with PR-1 a bad upgrade is unrecoverable.

@@ -8,6 +8,9 @@ The foundation module every other module depends on. It contains:
 - **The runtime upgrade engine** (`…emodel.upgrade`) — `EModelEvolutionModelUpgrader`,
   `UpgradingResourceSet` — and the per-step transforms (`…emodel.upgrade.copier`:
   `CopierMigrator`, `VersionCopier`, `NameMatchingVersionCopier`).
+- **Downgrade** (`…emodel.downgrade`, 2.3.0) — inverse steps (`InverseSteps`), `ModelDowngrader`, which takes a
+  model back and reports every value it cannot carry, and `DowngradeCli`. See
+  [Rolling back and exporting](../docs/EModel-Downgrade.md).
 - **The registries + discovery** (`…emodel.registry`) — `IMigrator.Registry`,
   `ClasspathMigratorScanner`, `EModelExtensionReader`.
 - **The version & batch-upgrade API** (`com.humanfactor.emf.upgrade`) — `VersionIdentifier`,

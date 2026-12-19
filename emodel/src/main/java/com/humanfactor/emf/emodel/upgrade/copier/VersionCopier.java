@@ -587,7 +587,18 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 	 * @since 2.0.0
 	 */
 	protected boolean isHandled(EObject source, EStructuralFeature sourceFeature) {
-		String eClassName = source.eClass().getName();
+		return isDeclaredHandled(source.eClass(), sourceFeature);
+	}
+
+	/**
+	 * Whether the step {@linkplain #declareHandled declared} that it deals with the value of {@code sourceFeature}
+	 * on objects of {@code sourceEClass} itself. Unlike {@link #isHandled}, it needs no object, so a tool can ask
+	 * before a model is read: a downgrade's plan leaves such a feature out of what the step can lose.
+	 *
+	 * @since 2.2
+	 */
+	public boolean isDeclaredHandled(EClass sourceEClass, EStructuralFeature sourceFeature) {
+		String eClassName = sourceEClass.getName();
 		EClass declaring = sourceFeature.getEContainingClass();
 		return handled.contains(eClassName + "." + sourceFeature.getName()) || handled.contains(eClassName + ".*")
 				|| declaring != null && (handled.contains(declaring.getName() + "." + sourceFeature.getName())
