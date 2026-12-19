@@ -2,7 +2,7 @@
 <feature
       id="com.humanfactor.emf.emodel.runtime.feature"
       label="Cambium (EModel Runtime)"
-      version="2.3.0"
+      version="2.3.1"
       provider-name="Human Factor">
 
    <description>

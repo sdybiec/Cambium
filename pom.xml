@@ -80,7 +80,7 @@
          are ${release.version}-SNAPSHOT; the `release` profile drops the -SNAPSHOT so `mvn -Prelease`
          publishes ${release.version}. Every pom is <version>${revision}</version>; flatten-maven-plugin
          resolves it in the installed/deployed poms so consumers never see the property. -->
-    <release.version>2.3.0</release.version>
+    <release.version>2.3.1</release.version>
     <revision>${release.version}-SNAPSHOT</revision>
     <!-- OSGi source-bundle production (for the p2 source feature). Off by default; each OSGi bundle
          module turns it on and sets its symbolic name, so maven-source-plugin stamps the sources jar
