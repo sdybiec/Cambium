@@ -12,6 +12,23 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+### Added
+- **Downgrade: roll models back, or export them to an older version.** Opt-in *inverse steps*, each an ordinary
+  `CopierMigrator` from a version's package back to the one before, take a model back; a version with none cannot be
+  gone back past. The new `com.humanfactor.emf.emodel.downgrade` package holds them (`InverseSteps`) and runs them
+  (`ModelDowngrader`), **measuring** what each loses on the model's data with the value-carry check: every set value
+  the older version cannot hold, and the step does not declare handled, is reported with its object's ID. A
+  **rollback** that would lose a value is refused unless the loss is accepted; an **export** drops and reports it.
+  `InverseSteps.addReversed` generates the inverse of a step that only renames, and `ModelDowngrader.plan` lists
+  what each step can lose before any model is read. `DowngradeCli` and the `emodel:downgrade` Maven goal take a
+  directory back with a `DowngradeConfigurer`: an export writes copies; a rollback is all or nothing, writing
+  nothing if any file fails or would lose a value, and backs each original up, checked, with the manifest
+  `RestoreCli` reads. Partitioned models and the IDE come later. See
+  [Rolling back and exporting](docs/EModel-Downgrade.md) and the [design](docs/EModel-Downgrade-Design.md).
+- **`NameMatchingVersionCopier.reversed`** makes a copier that copies the other way to a given one, with its
+  declared renames turned round, and **`VersionCopier.isDeclaredHandled`** says whether a step declared a feature
+  handled without needing an object (package `com.humanfactor.emf.emodel.upgrade.copier` 2.2.0).
+
 ## [2.2.0] — 2026-12-19
 
 ### Added

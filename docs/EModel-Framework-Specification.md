@@ -53,8 +53,10 @@ versions — everything unchanged is copied automatically.
   where source and target differ.
 
 ### Non-Goals
-- **No downgrade path.** Upgrade is forward-only; save always writes the target
-  format.
+- **No automatic downgrade.** Upgrade runs forward on its own; save always writes the target format. Going
+  back is opt-in, per step: a version with an *inverse step* can be rolled back or exported to the version
+  before it, with every value it cannot carry back reported (see [Rolling back and exporting](EModel-Downgrade.md),
+  new in 2.3.0); a version with none cannot be gone back past.
 - **No branching lineage.** Version lineage is a strict linear chain.
 - **No automatic delta inference.** Structural differences requiring semantic
   decisions are coded by the migration developer.

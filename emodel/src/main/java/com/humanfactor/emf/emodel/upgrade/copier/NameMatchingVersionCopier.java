@@ -84,6 +84,56 @@ public abstract class NameMatchingVersionCopier extends VersionCopier {
 	}
 
 	/**
+	 * A copier that copies the other way to {@code forward}: from the version {@code forward} copies into, back to
+	 * {@code olderEModel}, by name, with every rename {@code forward} {@linkplain #declareClassRename declared}
+	 * turned round, and with {@code forward}'s metadata extractor. It is the inverse of a step that only renames,
+	 * adds or removes classes and features; it knows nothing of {@code forward}'s {@code finalize} or its
+	 * {@link #mapToDifferentFeature}/{@link #mapToDifferentEClass} hooks, so a value those made is not made back.
+	 * A downgrade's value check reports every value it does not carry, so such a gap shows up as a loss.
+	 *
+	 * @param forward     a copier of the forward step, as that step creates it
+	 * @param olderEModel the version to copy back into: the forward step's source version
+	 * @since 2.2
+	 */
+	public static NameMatchingVersionCopier reversed(NameMatchingVersionCopier forward, EModel olderEModel) {
+		return new Reversed(forward, olderEModel);
+	}
+
+	/** The copier {@link #reversed} returns. */
+	private static final class Reversed extends NameMatchingVersionCopier {
+
+		private static final long serialVersionUID = 1L;
+
+		private final transient NameMatchingVersionCopier forward;
+
+		Reversed(NameMatchingVersionCopier forward, EModel olderEModel) {
+			super(olderEModel);
+			this.forward = forward;
+			for (Map.Entry<String, String> rename : forward.classRenames.entrySet()) {
+				declareClassRename(rename.getValue(), rename.getKey());
+			}
+			for (Map.Entry<String, String> rename : forward.featureRenames.entrySet()) {
+				String key = rename.getKey();
+				int separator = key.indexOf('#');
+				String oldClassName = key.substring(0, separator);
+				String oldFeatureName = key.substring(separator + 1);
+				String newClassName = forward.classRenames.getOrDefault(oldClassName, oldClassName);
+				declareFeatureRename(newClassName, rename.getValue(), oldFeatureName);
+			}
+		}
+
+		@Override
+		protected com.humanfactor.emf.emodel.packageevolution.factory.metadataextractor.MetadataExtractor getMetadataExtractor() {
+			return forward.getMetadataExtractor();
+		}
+
+		@Override
+		public void finalize(EObject sourceEObject, EObject copiedEObject) {
+			// A reversed copy is by name and declared renames only.
+		}
+	}
+
+	/**
 	 * The class in {@code targetEPackage} that this copier maps {@code sourceEClass} to, found the
 	 * way a migration finds it: by name, then through a {@link #declareClassRename declared rename},
 	 * then through {@link #mapToDifferentEClass}. Unlike the migration's own lookup, it logs nothing

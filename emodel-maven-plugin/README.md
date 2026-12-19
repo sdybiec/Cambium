@@ -20,6 +20,7 @@ engines (and, for `batch-upgrade`, over the `emodel` runtime). Goal prefix: **`e
 | `emodel:check-evolution` | Check that a committed `.evolution` snapshot is current with the lineage |
 | `emodel:lineage-doc` / `status` / `check-lineage` / `check-copier-targets` | Lineage docs & guards |
 | `emodel:batch-upgrade` | Bulk-upgrade real instances (drives the runtime CLI) |
+| `emodel:downgrade` | Take instances back to an older version: export copies or roll back in place (drives the runtime CLI) |
 | `emodel:partitioned-upgrade` | Migrate a Tessera-partitioned model one partition at a time (drives `emodel-partitioning`'s CLI; the project depends on `emodel-partitioning`) |
 
 The full authoring workflow is in the [Developer On-Ramp](../docs/EModel-Developer-On-Ramp.md).
