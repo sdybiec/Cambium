@@ -12,6 +12,8 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-19
+
 ### Added
 - **`emodel:write-manifest` writes the evolution manifest for Sapwood.** Bound to `process-classes`, it writes
   `<model>.evolution.json` into the build output on every build, so it ships in the model's jar and is never older
@@ -706,7 +708,8 @@ rename detection, `reconcile-migrator`, `generate-runtime`, `doctor`, `lineage-d
 tooling (wizards, Lineage view, marker quick-fixes, batch-upgrade launch), the Maven archetype, the
 Tycho feature + p2 update site, and the batch/single CLIs.
 
-[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/sdybiec/Cambium/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sdybiec/Cambium/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sdybiec/Cambium/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/sdybiec/Cambium/compare/v1.3.0...v2.0.0
