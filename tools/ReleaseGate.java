@@ -304,8 +304,12 @@ public final class ReleaseGate {
       }
     }
 
-    if (tag != null && !headings.containsKey(version)) {
-      found.add(new Disagreement(CHANGELOG, NO_SECTION, "## [" + version + "] <date>"));
+    // The section a release needs is the tag's version's: on a commit that is not the release commit,
+    // the version the project states is the previous cycle's, and naming that would send the reader
+    // looking for the wrong section.
+    String released = tag != null ? tagVersion(tag) : version;
+    if (tag != null && !headings.containsKey(released)) {
+      found.add(new Disagreement(CHANGELOG, NO_SECTION, "## [" + released + "] <date>"));
     }
     return found;
   }
@@ -326,6 +330,11 @@ public final class ReleaseGate {
   }
 
   // ---- reporting ----------------------------------------------------------------------------
+
+  /** The version a tag names: {@code v2.3.0} names 2.3.0; a bare tag names itself. */
+  private static String tagVersion(String tag) {
+    return tag.startsWith("v") ? tag.substring(1) : tag;
+  }
 
   private static int report(Tree tree, String tag) {
     String version;
@@ -350,18 +359,21 @@ public final class ReleaseGate {
           && "tag".equals(System.getenv("GITHUB_REF_TYPE")) && tag.equals(System.getenv("GITHUB_REF_NAME"))) {
         // The 1.2.0 mix-up: the release, and so its tag, was created on main before the release
         // commit was merged, so the tagged commit still says [Unreleased]. Say so, and how to undo it.
+        String tagVersion = tagVersion(tag);
+        String states = tagVersion.equals(version) ? ""
+            : "It states version " + version + ", not " + tagVersion + ".%n";
         System.out.printf("%nThe tag %s is on a commit whose CHANGELOG.md has no [%s] section, so it is not"
-            + " the release commit.%nMost likely the GitHub release was created before the release PR was"
+            + " the release commit.%n" + states + "Most likely the GitHub release was created before the release PR was"
             + " merged, or on a branch%nthat has moved since. Nothing was published. To fix it: delete the"
             + " GitHub release, then the tag%n(GitHub offers Delete tag only once the release is gone), and"
             + " create the release again, after the%nrelease PR is merged, targeting the release commit's"
             + " SHA. See RELEASING.md, \"A tag on the wrong commit\".%n",
-            tag, version);
+            tag, tagVersion);
         return 1;
       }
       if (tag != null && problems.stream().anyMatch(p -> p.stated().equals(NO_SECTION))) {
         System.out.printf("%nWrite the [%s] section before the tag exists: RELEASING.md step 3. Merge the"
-            + " release commit that has%nit, then create the GitHub release on that commit.%n", version);
+            + " release commit that has%nit, then create the GitHub release on that commit.%n", tagVersion(tag));
       }
       System.out.println("\nA release publishes all of these at once. Reconcile them before tagging:");
       System.out.println("  mvn -N -Pbump -Dnewversion=X.Y.Z validate   (the five version surfaces)");
