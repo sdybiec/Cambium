@@ -12,6 +12,8 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+## [2.3.1] — 2026-12-21
+
 ### Fixed
 
 - **A new project's Maven goals find its model.** `emodel:freeze-and-bump`, `emodel:check-copier-targets`
@@ -750,7 +752,8 @@ rename detection, `reconcile-migrator`, `generate-runtime`, `doctor`, `lineage-d
 tooling (wizards, Lineage view, marker quick-fixes, batch-upgrade launch), the Maven archetype, the
 Tycho feature + p2 update site, and the batch/single CLIs.
 
-[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/sdybiec/Cambium/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/sdybiec/Cambium/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/sdybiec/Cambium/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sdybiec/Cambium/compare/v2.1.0...v2.1.1
