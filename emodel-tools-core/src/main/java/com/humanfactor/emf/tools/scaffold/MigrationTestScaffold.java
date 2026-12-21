@@ -95,6 +95,7 @@ public final class MigrationTestScaffold {
 			sb.append("import ").append(imp).append(";\n");
 		}
 		sb.append("import ").append(facadeFqn).append(";\n");
+		sb.append("import static org.junit.jupiter.api.Assertions.assertEquals;\n");
 		sb.append("import static org.junit.jupiter.api.Assertions.assertNotNull;\n");
 		sb.append("import static org.junit.jupiter.api.Assertions.assertTrue;\n\n");
 		sb.append("/** Functional round-trip test for the ").append(modelName).append(" v").append(sourceVersion)
@@ -109,6 +110,8 @@ public final class MigrationTestScaffold {
 		sb.append("\t\tEObject migrated = resource.getContents().get(0);\n\n");
 		sb.append("\t\t// Structural invariants of any correct migration:\n");
 		sb.append("\t\tassertNotNull(migrated, \"the instance upgraded to a non-null root\");\n");
+		sb.append("\t\tassertEquals(").append(facade).append(".targetContentType(), migrated.eClass().getEPackage().getNsURI(),\n");
+		sb.append("\t\t\t\t\"the instance was upgraded to the newest version\");\n");
 		sb.append("\t\tDiagnostic diagnostic = Diagnostician.INSTANCE.validate(migrated);\n");
 		sb.append("\t\tassertTrue(diagnostic.getSeverity() < Diagnostic.ERROR,\n");
 		sb.append("\t\t\t\t\"migrated model validates: \" + diagnostic.getMessage());\n");

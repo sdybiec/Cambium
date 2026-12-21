@@ -41,6 +41,25 @@ public class GenerateRuntimeMojo extends AbstractScaffoldMojo {
 	@Parameter(property = "emf.livingEcore")
 	private File livingEcore;
 
+	/** Corpus model root, searched for the living Ecore when {@code livingEcore} is not given. */
+	@Parameter(property = "emf.modelDirectory", defaultValue = "src/main/resources/model")
+	private File modelDirectory;
+
+	/** The project, whose directory the model is found in. */
+	@Parameter(defaultValue = "${project}", readonly = true)
+	private org.apache.maven.project.MavenProject project;
+
+	/**
+	 * The model's namespace URI base (e.g. {@code http://www.acme.com}); with {@link #modelFileBaseName}, finds the
+	 * living Ecore when {@code livingEcore} is not given. A new project's {@code pom.xml} sets it.
+	 */
+	@Parameter(property = "emf.nsUriBase")
+	private String nsUriBase;
+
+	/** The model's file base name (e.g. {@code widget}); defaults to the model name in lower case. */
+	@Parameter(property = "emf.modelFileBaseName")
+	private String modelFileBaseName;
+
 	/** The model's {@code .genmodel} (recommended; supplies the base Java package and model name). */
 	@Parameter(property = "emf.livingGenmodel")
 	private File livingGenmodel;
@@ -84,6 +103,13 @@ public class GenerateRuntimeMojo extends AbstractScaffoldMojo {
 	private boolean overwrite;
 
 	public void execute() throws MojoFailureException {
+		if (livingEcore == null) {
+			livingEcore = ModelLocations.livingEcore(project == null ? null : project.getBasedir(), modelDirectory,
+					modelName, nsUriBase, modelFileBaseName);
+			if (livingEcore != null) {
+				getLog().info("Living model: " + livingEcore);
+			}
+		}
 		String ecorePath = require(livingEcore == null ? null : livingEcore.getPath(), "livingEcore",
 				"Path to the model's .ecore (e.g. src/main/resources/model/foo.ecore)");
 		livingEcore = new File(ecorePath);

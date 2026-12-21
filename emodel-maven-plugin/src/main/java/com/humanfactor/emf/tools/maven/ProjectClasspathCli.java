@@ -27,17 +27,23 @@ final class ProjectClasspathCli {
 
 	/**
 	 * Invokes {@code cliClass.execute(argv, System.out)}, which must never call {@link System#exit}, with the thread
-	 * context classloader switched to the project's, so the framework's classpath scan finds the project's model
-	 * contributions; returns the exit code.
+	 * context classloader switched to the project's and, while it runs, {@code java.class.path} set to the
+	 * project's runtime classpath: the standalone project map finds a model's {@code plugin.xml} contributions by
+	 * scanning {@code java.class.path}, which inside Maven otherwise lists only Maven's own launcher. Both are
+	 * restored afterwards. Since {@code java.class.path} is global, runs are serialized, so parallel module builds
+	 * cannot see each other's classpath. Returns the exit code.
 	 *
 	 * @param missingHint what to tell the user when the class is not on the project's classpath
 	 */
-	static int run(MavenProject project, String cliClass, String[] argv, String missingHint)
+	static synchronized int run(MavenProject project, String cliClass, String[] argv, String missingHint)
 			throws MojoExecutionException {
-		ClassLoader child = buildProjectClassLoader(project);
+		List<String> elements = runtimeClasspath(project);
+		ClassLoader child = buildProjectClassLoader(elements);
 		Thread current = Thread.currentThread();
 		ClassLoader saved = current.getContextClassLoader();
+		String savedClassPath = System.getProperty("java.class.path");
 		current.setContextClassLoader(child);
+		System.setProperty("java.class.path", String.join(File.pathSeparator, elements));
 		try {
 			Class<?> cli = child.loadClass(cliClass);
 			Method execute = cli.getMethod("execute", String[].class, java.io.PrintStream.class);
@@ -56,16 +62,23 @@ final class ProjectClasspathCli {
 			throw new MojoExecutionException("Could not invoke " + cliClass + ".execute", e);
 		} finally {
 			current.setContextClassLoader(saved);
+			if (savedClassPath == null) {
+				System.clearProperty("java.class.path");
+			} else {
+				System.setProperty("java.class.path", savedClassPath);
+			}
 		}
 	}
 
-	private static ClassLoader buildProjectClassLoader(MavenProject project) throws MojoExecutionException {
-		List<String> elements;
+	private static List<String> runtimeClasspath(MavenProject project) throws MojoExecutionException {
 		try {
-			elements = project.getRuntimeClasspathElements();
+			return project.getRuntimeClasspathElements();
 		} catch (org.apache.maven.artifact.DependencyResolutionRequiredException e) {
 			throw new MojoExecutionException("Could not resolve the project's runtime classpath", e);
 		}
+	}
+
+	private static ClassLoader buildProjectClassLoader(List<String> elements) throws MojoExecutionException {
 		List<URL> urls = new ArrayList<URL>();
 		for (String element : elements) {
 			try {

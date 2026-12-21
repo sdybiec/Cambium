@@ -39,6 +39,8 @@ class MigrationTestScaffoldTest {
 
 		assertTrue(src.contains("import com.acme.model.runtime.WidgetUpgrade;"), "imports the facade");
 		assertTrue(src.contains("WidgetUpgrade.upgradingResourceSet()"), "drives the upgrade through the facade");
+		assertTrue(src.contains("WidgetUpgrade.targetContentType(), migrated.eClass().getEPackage().getNsURI()"),
+				"asserts the instance was really upgraded, not loaded as it was");
 		assertTrue(src.contains("Diagnostician.INSTANCE.validate(migrated)"), "asserts the migrated model validates");
 		assertTrue(src.contains("UnresolvedProxyCrossReferencer.find(migrated)"), "asserts no dangling references");
 		assertTrue(src.contains("Book.isbn"), "lists the renamed feature from the delta");
