@@ -7,6 +7,7 @@ import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.xmi.XMIResource;
 import org.eclipse.emf.ecore.xmi.XMLResource;
+import org.eclipse.emf.ecore.xmi.impl.XMIResourceFactoryImpl;
 
 import com.humanfactor.emf.emodel.EModel;
 import com.humanfactor.emf.emodel.registry.IMigrator;
@@ -79,8 +80,15 @@ public abstract class CopierMigrator extends AbstractMigrator<VersionCopier> imp
 
 	protected XMLResource createMigratedResource(EObject migratedEObject) {
 		ResourceSet resourceSet = new ResourceSetImpl();
-		XMLResource resource = (XMLResource) resourceSet.createResource(getMigratedResourceURI(),
+		URI uri = getMigratedResourceURI();
+		XMLResource resource = (XMLResource) resourceSet.createResource(uri,
 				getMigratedResourceContentType(migratedEObject));
+		if (resource == null) {
+			// Outside Eclipse no resource factory may be registered for the version's content type (a plain JVM
+			// registers only what the application does); the migrated model is XMI either way.
+			resource = (XMLResource) new XMIResourceFactoryImpl().createResource(uri);
+			resourceSet.getResources().add(resource);
+		}
 		return resource;
 	}
 

@@ -12,6 +12,29 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A new project's Maven goals find its model.** `emodel:freeze-and-bump`, `emodel:check-copier-targets`
+  and `emodel:generate-runtime` no longer need `-Demf.livingEcore`: when it is not given they use
+  `<base>.ecore` at the top of the model directory, or else the newest
+  `<host>/<Model>/<version>/<base>.ecore`, the layout a new project keeps. They read `nsUriBase` and
+  `modelFileBaseName` from the plugin's configuration, as the starter's `pom.xml` sets them.
+- **`emodel:freeze-and-bump` registers the new version.** Without `-Demf.pluginXml` it now updates the
+  project's own `plugin.xml` (`src/main/resources/plugin.xml`, else one at the project's root), as the
+  Eclipse wizard does; before, a project built with Maven alone kept only its first version registered.
+  Pass `-Demf.pluginXml=none` to leave it alone.
+- **`emodel:batch-upgrade`, `emodel:downgrade` and `emodel:partitioned-upgrade` find the project's
+  versions.** They run their command inside Maven, where the model's `plugin.xml` contributions, found by
+  scanning `java.class.path`, were invisible, so a project registered by `plugin.xml` failed with "The
+  evolution has no versions". The project's runtime classpath is now in `java.class.path` while the
+  command runs.
+- **A migration step runs outside Eclipse with no resource factories registered.** `CopierMigrator`
+  failed with a `NullPointerException` when no factory was registered for the target version's content
+  type, as in a plain JVM test; it now writes the migrated model as XMI.
+- **Generated migration tests check that the instance was upgraded.** `emodel:new-migration-test` (and
+  Generate Migration Tests) now asserts the loaded root is at the newest version, so a test whose
+  versions are not registered fails instead of passing on the unmigrated instance.
+
 ## [2.3.0] — 2026-12-19
 
 ### Added

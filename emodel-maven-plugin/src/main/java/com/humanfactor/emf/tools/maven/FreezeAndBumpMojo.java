@@ -75,9 +75,24 @@ public class FreezeAndBumpMojo extends AbstractScaffoldMojo {
 	@Parameter(property = "emf.migrationBasePackage")
 	private String migrationBasePackage;
 
-	/** The living model's {@code .ecore} — snapshotted, then bumped in place. Prompted if omitted. */
+	/**
+	 * The living model's {@code .ecore} — snapshotted, then bumped in place. When omitted, the goal looks under
+	 * {@code modelDirectory}: for {@code <base>.ecore} at its top, then for the newest
+	 * {@code <host>/<Model>/<version>/<base>.ecore}, as a new project keeps it; prompted if neither is found.
+	 */
 	@Parameter(property = "emf.livingEcore")
 	private File livingEcore;
+
+	/**
+	 * The model's namespace URI base (e.g. {@code http://www.acme.com}); with {@link #modelFileBaseName}, finds the
+	 * living Ecore when {@code livingEcore} is not given. A new project's {@code pom.xml} sets it.
+	 */
+	@Parameter(property = "emf.nsUriBase")
+	private String nsUriBase;
+
+	/** The model's file base name (e.g. {@code widget}); defaults to the model name in lower case. */
+	@Parameter(property = "emf.modelFileBaseName")
+	private String modelFileBaseName;
 
 	/** The living model's {@code .genmodel}; copied into the snapshot when present. */
 	@Parameter(property = "emf.livingGenmodel")
@@ -147,9 +162,10 @@ public class FreezeAndBumpMojo extends AbstractScaffoldMojo {
 	private boolean repointPrevious;
 
 	/**
-	 * Optional: the LIVING bundle's {@code plugin.xml} to wire — the migrator + terminal {@code
-	 * emodel_evolution} uri for a single project, or (with {@link #migrationPluginXml}) just the terminal bump
-	 * and the tip's advanced {@code dynamic_package} for a split. Leave unset to skip plugin.xml wiring.
+	 * The LIVING bundle's {@code plugin.xml} to wire — the migrator + terminal {@code emodel_evolution} uri for a
+	 * single project, or (with {@link #migrationPluginXml}) just the terminal bump and the tip's advanced {@code
+	 * dynamic_package} for a split. When omitted, the project's own is used: {@code src/main/resources/plugin.xml},
+	 * else {@code plugin.xml} at its root. Set it to {@code none} to skip plugin.xml wiring.
 	 */
 	@Parameter(property = "emf.pluginXml")
 	private File pluginXml;
@@ -208,9 +224,24 @@ public class FreezeAndBumpMojo extends AbstractScaffoldMojo {
 		modelName = require(modelName, "modelName", "Model name (e.g. Widget)");
 		newVersion = require(newVersion, "newVersion", "New version to bump to (e.g. 2.0.0)");
 		basePackage = require(basePackage, "basePackage", "Java base package (e.g. com.acme.model)");
+		File base = project == null ? null : project.getBasedir();
+		if (livingEcore == null) {
+			livingEcore = ModelLocations.livingEcore(base, modelDirectory, modelName, nsUriBase, modelFileBaseName);
+			if (livingEcore != null) {
+				getLog().info("Living model: " + livingEcore);
+			}
+		}
 		String livingEcorePath = require(livingEcore == null ? null : livingEcore.getPath(), "livingEcore",
 				"Path to the living model's .ecore (e.g. src/main/resources/model/widget.ecore)");
 		livingEcore = new File(livingEcorePath);
+		if (pluginXml == null) {
+			pluginXml = ModelLocations.pluginXml(base == null ? new File(".") : base);
+			if (pluginXml != null) {
+				getLog().info("Registering the new version in " + pluginXml);
+			}
+		} else if (ModelLocations.NO_PLUGIN_XML.equals(pluginXml.getName())) {
+			pluginXml = null;
+		}
 
 		MigrationScenario migrationScenario;
 		CopierStyle style;
