@@ -10,9 +10,11 @@ The tree-ring metaphor: history stays intact while the living schema
 advances. Migrators carry persisted instances forward; rings represent
 schema versions, not copies of instance data.
 
-**Release baseline:** Cambium 2.3.0 (19 December 2026). The examples use
-that release. The guide was first written for 2.1.1 and updated for 2.2.0
-(the Sapwood manifest) and 2.3.0 (rolling back and exporting).
+**Release baseline:** Cambium 2.3.1. The examples use that release. The
+guide was first written for 2.1.1 and updated for 2.2.0 (the Sapwood
+manifest), 2.3.0 (rolling back and exporting) and 2.3.1, whose fixes the
+Maven walkthrough in sections 5 to 10 relies on (see the note in
+section 7).
 
 **Audience:** EMF model authors, Java/Eclipse application developers,
 build engineers, and operators responsible for migrating existing
@@ -177,7 +179,7 @@ development snapshot unless intentionally building from source.
     <dependency>
       <groupId>com.humanfactor.emf</groupId>
       <artifactId>emodel</artifactId>
-      <version>2.3.0</version>
+      <version>2.3.1</version>
     </dependency>
 
 The model’s generated project will include the relevant
@@ -185,12 +187,21 @@ bootstrap/builder dependencies and plugin configuration; prefer the
 generated POM rather than adding only the core jar manually. Cambium
 logs through SLF4J; the application supplies a logging backend.
 
-To build from source or create the IDE’s local update site:
+To build the libraries, the Maven plugin and the archetype from source,
+Java 17 is enough:
 
     git clone https://github.com/sdybiec/Cambium.git
     cd Cambium
-    git checkout v2.3.0
+    git checkout v2.3.1
     mvn clean install
+
+Building the Eclipse tooling and the IDE’s local update site needs a
+**JDK 25**, because the UI bundle compiles against JDT 3.48. Tycho also
+reads Eclipse’s large XML metadata, which recent JDKs refuse by default,
+so lift those limits for the build:
+
+    export MAVEN_OPTS="-Djdk.xml.maxGeneralEntitySizeLimit=0 \
+      -Djdk.xml.totalEntitySizeLimit=0 -Djdk.xml.entityExpansionLimit=0"
     mvn -Peclipse-ui install
     mvn -f releng/pom.xml clean verify
 
@@ -241,8 +252,8 @@ rather than the worked example.
     mvn -B archetype:generate \
       -DarchetypeGroupId=com.humanfactor.emf \
       -DarchetypeArtifactId=emodel-archetype \
-      -DarchetypeVersion=2.3.0 \
-      -DemodelVersion=2.3.0 \
+      -DarchetypeVersion=2.3.1 \
+      -DemodelVersion=2.3.1 \
       -DgroupId=com.acme -DartifactId=widget-model \
       -Dversion=1.0.0-SNAPSHOT -Dpackage=com.acme.widget \
       -DmodelName=Widget -DinitialVersion=1.0.0 \
@@ -380,12 +391,28 @@ In a starter with the plugin configured, run:
 
     mvn emodel:freeze-and-bump -Demf.newVersion=1.1.0
 
+The goal finds the model itself: `<base>.ecore` at the top of the model
+directory if there is one, or else the newest
+`<host>/<Model>/<version>/<base>.ecore`, which is how a new project
+keeps it. It registers the new version in the project’s `plugin.xml`
+(`src/main/resources/plugin.xml`), as the Eclipse wizard does; pass
+`-Demf.pluginXml=none` to leave the file alone.
+
+> **On Cambium 2.3.0**, the walkthrough needs 2.3.1. In 2.3.0,
+> `freeze-and-bump`, `check-copier-targets` and `generate-runtime` need
+> `-Demf.livingEcore=<path to the model's .ecore>`, and `freeze-and-bump`
+> registers the new version only with
+> `-Demf.pluginXml=src/main/resources/plugin.xml`. Once it is registered,
+> the generated migration test fails outside Eclipse, and
+> `emodel:batch-upgrade` reports “The evolution has no versions”. Use
+> 2.3.1, where all of this works as written.
+
 For a living model with a custom layout, specify the relevant
 `-Demf.livingEcore` and optional `-Demf.livingGenmodel`,
 `-Demf.additionalEcores`, model directory, and base package settings. If
 using pure Maven without prefix configuration, invoke the plugin by its
 full coordinates,
-e.g. `com.humanfactor.emf:emodel-maven-plugin:2.3.0:freeze-and-bump`.
+e.g. `com.humanfactor.emf:emodel-maven-plugin:2.3.1:freeze-and-bump`.
 Use the goal’s help for all parameters.
 
 The authoring engine snapshots the outgoing model before bumping the
@@ -512,6 +539,11 @@ like these, supplying source/target versions where needed:
     mvn emodel:new-migration-test \
       -Demf.sourceVersion=1.0.0 -Demf.targetVersion=1.1.0
     mvn clean verify
+
+The generated test loads its fixture through the runtime adapter and
+checks that the root reached the newest version, validates, and has no
+dangling references; a test whose versions are not registered fails
+rather than passing on the unmigrated instance.
 
 Checks that read the versioned directory layout must see the applicable
 snapshots and current model configuration. Run
@@ -758,9 +790,9 @@ repeated peaks rather than retaining every past version concurrently.
 The resident graph may be several times the serialized file’s size.
 Measure instead of treating a file-size cap as an exact heap limit.
 
-The optional `com.humanfactor.emf:emodel-partitioning:2.3.0` module
+The optional `com.humanfactor.emf:emodel-partitioning:2.3.1` module
 extends Cambium for models partitioned by
-[Tessera](https://sdybiec.github.io/EMF-Model-Partitioning/),
+[Tessera](https://sdybiec.github.io/Tessera/),
 using Tessera 2.1 or later compatible with the declared 2.x API. This
 supports bounded working sets, but not arbitrary whole-graph
 transformations in tiny memory.
@@ -982,7 +1014,7 @@ semantics than a toy schema alone.
 | `examples/library-partitioned-example` | A partitioned ExtLibrary example with local steps, cross-partition reads and a move plan to 2.1.0; see offline and on-load walkthroughs.                              |
 | `test.model` and `test`                | Historical fixtures, multi-version registration, functional tests, random-instance/property tests, and migration regression coverage.                                 |
 
-After checking out v2.3.0 and installing prerequisites, run:
+After checking out v2.3.1 and installing prerequisites, run:
 
     mvn -pl examples/library-dynamic-example -am install
     mvn -pl examples/library-generated-example -am install
@@ -1502,6 +1534,7 @@ new step while preserving the old lineage.
 | **Symptom**                                 | **Likely cause and next action**                                                                                                                                                      |
 |---------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | “release version 17 not supported”          | Maven runs under an older JDK. Inspect `mvn -version`, correct JAVA_HOME, then rebuild.                                                                                               |
+| “The evolution has no versions”             | `emodel:batch-upgrade` on Cambium 2.3.0 cannot see `plugin.xml` registrations from inside Maven. Use 2.3.1.                                                                           |
 | Eclipse cannot install or render icons      | Eclipse release is too old or missing SWT SVG fragment. Use Eclipse 2025-06+ and allow required update sites.                                                                         |
 | “Unable to find an EModel for content type” | Namespace isn’t registered, the classpath lacks historical Ecore/plugin.xml, or legacy alias is missing. Rebuild and inspect discovery. Adopted plain Maven models should use 2.1.1+. |
 | ClassCastException in a generated copier    | Historical step may target a living package that advanced. Run check-copier-targets and re-point or redesign the copier.                                                              |
