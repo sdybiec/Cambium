@@ -92,6 +92,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Get started:
+      - "User guide: an overview": EModel-User-Guide.md
       - Golden Paths: GOLDEN-PATHS.md
       - Developer On-Ramp: EModel-Developer-On-Ramp.md
       - "Tutorial: evolve a model from scratch": EModel-Tutorial.md
