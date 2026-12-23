@@ -80,28 +80,27 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
           # A settings.xml <server id="central"> from the Portal user token, matching the central profile's
-          # publishingServerId, and the signing key imported into the runner's keyring. server-username,
-          # server-password and gpg-passphrase take the NAMES of environment variables, which settings.xml reads
-          # as ${env.NAME} when Maven runs (the Publish step sets them). Left out, they default to GITHUB_ACTOR and
-          # GITHUB_TOKEN, which Central answers with 401. setup-java v6 renamed them server-username-env-var and so
-          # on (Tessera's workflow uses v6 and those names); v5 ignores the new names with only a warning, which is
-          # how 1.0.0's first runs failed. Moving to v6 means renaming the three inputs.
+          # publishingServerId, and the signing key imported into a temporary keyring. The three -env-var inputs
+          # take the NAMES of environment variables, which are read when Maven runs (the Publish step sets them).
+          # Left out, the server's default to GITHUB_ACTOR and GITHUB_TOKEN, which Central answers with 401. These
+          # are setup-java v6's names: v5 and older ignore them with only a warning, which is how 1.0.0's first runs
+          # failed, so do not go back to v5 without renaming them.
           server-id: central
-          server-username: CENTRAL_TOKEN_USERNAME
-          server-password: CENTRAL_TOKEN_PASSWORD
+          server-username-env-var: CENTRAL_TOKEN_USERNAME
+          server-password-env-var: CENTRAL_TOKEN_PASSWORD
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+          gpg-passphrase-env-var: MAVEN_GPG_PASSPHRASE
 
       # The release-day gate, as in release.yml. Run on a tag, the tag must name this commit's release.version; a
       # run from a branch may override the version, so it checks only that the stated versions agree.

@@ -47,12 +47,12 @@ jobs:
     name: Deploy to GitHub Packages
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -60,6 +60,8 @@ jobs:
           # Generates a settings.xml <server id="github"> using the GITHUB_ACTOR / GITHUB_TOKEN env vars,
           # matching the `github` repository id the github-packages profile deploys to.
           server-id: github
+          server-username-env-var: GITHUB_ACTOR
+          server-password-env-var: GITHUB_TOKEN
 
       # The release-day half of the gate. The tag check runs on a tag push and when called: a workflow_dispatch
       # may deliberately override the version (-Drelease.version=...), so comparing the pom against
