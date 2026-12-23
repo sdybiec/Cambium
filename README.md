@@ -59,10 +59,10 @@ mvn -Peclipse-ui -Prelease install             # release the framework + tooling
 mvn -Prelease -f releng/pom.xml clean verify   # build the p2 site against those release bundles
 ```
 
-This block builds a release; it does not publish one. **Nothing leaves this machine until the tag is
-pushed** — `git push origin v1.2.0`, which is what fires the release workflow, and the step that
-cannot be taken back. The gate and the annotated tag are [`RELEASING.md`](RELEASING.md)'s steps 4 and
-5 rather than extras: the bump writes what it knows about, the gate is what knows whether that was
+This block builds a release locally; it does not publish one. A real release is cut by the **Cut a release**
+workflow from the merged release commit, tag included: see [`RELEASING.md`](RELEASING.md). **Do not push the
+local tag** — `git push origin v1.2.0` publishes to GitHub Packages and cannot be taken back. The gate is
+[`RELEASING.md`](RELEASING.md)'s step 4 rather than an extra: the bump writes what it knows about, the gate is what knows whether that was
 everything, and `v` is not optional because every `CHANGELOG.md` compare link is built as
 `compare/vA...vB` and the workflow fires on `v*`.
 

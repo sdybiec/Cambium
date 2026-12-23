@@ -633,6 +633,10 @@
                     <replaceregexp file="${project.basedir}/releng/com.humanfactor.emf.emodel.ui.docshots/META-INF/MANIFEST.MF"
                                    match="^Bundle-Version: \d+\.\d+\.\d+\.qualifier$"
                                    replace="Bundle-Version: ${newversion}.qualifier" flags="m"/>
+                    <!-- The tooling's last-resort version, used when neither version resource is on its classpath. -->
+                    <replaceregexp file="${project.basedir}/emodel-tools-core/src/main/java/com/humanfactor/emf/tools/spec/EModelProjectSpec.java"
+                                   match="return &quot;\d+\.\d+\.\d+-SNAPSHOT&quot;;"
+                                   replace="return &quot;${newversion}-SNAPSHOT&quot;;"/>
                     <!--
                       EVERY self-hosting target, by one anchored rule over a FILESET rather than a
                       named file. Each m2e-PDE Maven location pins Cambium bundles by exact coordinate,

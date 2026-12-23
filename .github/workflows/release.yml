@@ -5,16 +5,29 @@ name: Release to GitHub Packages
 # instead of vendoring — see RELEASING.md. (The EMF code generator is no longer part of the framework:
 # it is ModelForge, https://github.com/sdybiec/ModelForge, released from its own repository.)
 #
+# "Cut a release" (cut-release.yml) calls this as one of its steps, with the tag it has just created. It also runs on
+# a v* tag pushed or released by hand, and can be run by hand on a tag to finish a release that stopped half way.
+#
 # The version is the pom's release.version (bump it with `mvn -N -Pbump -Dnewversion=X.Y.Z validate`
 # and commit before releasing); a workflow_dispatch may override it. GitHub Packages release versions
-# are immutable, so to publish anew you must bump; a run for an already-published version (e.g. the
-# tag-push that follows creating a GitHub release for a dispatch-published version) skips cleanly.
+# are immutable, so to publish anew you must bump; a run publishes only the artifacts the registry does not
+# have yet at that version, so a repeated run finishes a partial publish and skips a complete one.
 
 on:
   workflow_dispatch:
     inputs:
       version:
         description: "Release version (blank = the pom's release.version)"
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: "The release tag to publish, vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "Leave out: the version is the tagged commit's release.version"
         required: false
         type: string
   push:
@@ -35,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -46,33 +61,35 @@ jobs:
           # matching the `github` repository id the github-packages profile deploys to.
           server-id: github
 
-      # The release-day half of the gate. The tag check runs only on a tag push: a workflow_dispatch
+      # The release-day half of the gate. The tag check runs on a tag push and when called: a workflow_dispatch
       # may deliberately override the version (-Drelease.version=...), so comparing the pom against
       # that run would refuse the escape hatch the input exists to provide. The surface checks and the
       # self-test run either way, because those are true of the commit regardless of what is being
       # published.
       - name: Check that every stated version agrees
+        env:
+          # A caller's event and ref are its own, so the tag it passes comes first.
+          TAG: ${{ inputs.tag || (github.event_name == 'push' && github.ref_name) || '' }}
         run: |
           java tools/ReleaseGate.java --self-test
-          if [ "${{ github.event_name }}" = "push" ]; then
-            java tools/ReleaseGate.java --tag "${{ github.ref_name }}"
+          if [ -n "$TAG" ]; then
+            java tools/ReleaseGate.java --tag "$TAG"
           else
             java tools/ReleaseGate.java
           fi
 
       # -Prelease drops the -SNAPSHOT (revision -> release.version); -Pgithub-packages points
-      # distributionManagement at maven.pkg.github.com. The `-pl … -am` reactor is exactly the modules to
-      # publish (test/fixture and example/demo modules are excluded). Tests run in ci.yml on every
-      # push/PR, so the release build skips them. GITHUB_TOKEN (packages: write) authenticates the deploy.
+      # distributionManagement at maven.pkg.github.com. MODULES is exactly what to publish (test/fixture and
+      # example/demo modules are excluded). Tests run in ci.yml on every push/PR, and in cut-release.yml on the
+      # release commit, so the release build skips them. GITHUB_TOKEN (packages: write) authenticates the deploy.
       - name: Deploy to GitHub Packages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          PROJECTS="-pl emodel,emodel-partitioning,emodel-tools-core,emodel-maven-plugin,evolutionbuilder,evolutionbuilder.projectmap,projectmap,projectmap.standalone,emodel-archetype -am"
-          VERSION_OVERRIDE=""
+          VERSION_OVERRIDE=()
           if [ -n "$INPUT_VERSION" ]; then
-            VERSION_OVERRIDE="-Drelease.version=$INPUT_VERSION"
+            VERSION_OVERRIDE=("-Drelease.version=$INPUT_VERSION")
           fi
 
           # The version this run would publish: the dispatch override, else the pom's release.version.
@@ -81,30 +98,55 @@ jobs:
             RELEASE_VERSION=$(mvn -B -q -N help:evaluate -Dexpression=release.version -DforceStdout)
           fi
 
-          # Idempotency guard. GitHub Packages release versions are immutable — re-publishing an existing
-          # version fails with 409 Conflict. This workflow's own tag-to-publish (push: tags) fires after a
-          # release is created for a version already published via workflow_dispatch, so probe the parent
-          # POM first and skip the (redundant) deploy when it already exists, rather than failing the run.
           # GitHub Packages answers a GET for a published file with a 302 redirect to its storage, not a
           # 200, so any 2xx/3xx means "published"; only a 404 means "absent". Anything else (401, 5xx, no
           # connection) is an error: deploying on an unknown answer is how this guard once let a 409 through.
-          POM_URL="https://maven.pkg.github.com/sdybiec/Cambium/com/humanfactor/emf/emodel-parent/${RELEASE_VERSION}/emodel-parent-${RELEASE_VERSION}.pom"
-          HTTP_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$POM_URL" || echo "000")
-          case "$HTTP_CODE" in
-            2??|3??)
-              echo "emodel-parent:${RELEASE_VERSION} is already published to GitHub Packages (HTTP ${HTTP_CODE}); skipping deploy."
-              exit 0 ;;
-            404)
-              echo "emodel-parent:${RELEASE_VERSION} not present (HTTP 404); proceeding." ;;
-            *)
-              echo "::error::Could not tell whether emodel-parent:${RELEASE_VERSION} is published (HTTP ${HTTP_CODE}); not deploying."
-              exit 1 ;;
-          esac
+          published() {
+            local URL="https://maven.pkg.github.com/sdybiec/Cambium/com/humanfactor/emf/$1/${RELEASE_VERSION}/$1-${RELEASE_VERSION}.$2"
+            local CODE
+            CODE=$(curl -sS --retry 4 --retry-all-errors -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$URL" || true)
+            case "$CODE" in
+              2??|3??) return 0 ;;
+              404) return 1 ;;
+              *) echo "::error::Could not tell whether $1:${RELEASE_VERSION} is published (HTTP ${CODE}); not deploying."
+                 exit 1 ;;
+            esac
+          }
 
-          echo "Releasing version=$RELEASE_VERSION"
-          mvn -B -ntp -Dstyle.color=never \
-              -Prelease,github-packages \
-              $PROJECTS \
-              -DskipTests \
-              $VERSION_OVERRIDE \
-              deploy
+          # Release versions are immutable: re-publishing an artifact fails with 409 Conflict. So ask for each one,
+          # and deploy only those that are missing. Asking for the parent alone would call a publish that stopped
+          # after its first upload complete. module:artifactId, with the parent as module ".".
+          MODULES=(
+            .:emodel-parent
+            emodel:emodel
+            emodel-partitioning:emodel-partitioning
+            emodel-tools-core:emodel-tools-core
+            emodel-maven-plugin:emodel-maven-plugin
+            evolutionbuilder:com.humanfactor.emf.emodel.evolutionbuilder
+            evolutionbuilder.projectmap:com.humanfactor.emf.emodel.evolutionbuilder.projectmap
+            projectmap:com.humanfactor.emf.util.projectmap
+            projectmap.standalone:com.humanfactor.emf.util.projectmap.standalone
+            emodel-archetype:emodel-archetype
+          )
+          ALL=""
+          MISSING=""
+          for ENTRY in "${MODULES[@]}"; do
+            MODULE="${ENTRY%%:*}"
+            ARTIFACT="${ENTRY#*:}"
+            ALL="$ALL,$MODULE"
+            if published "$ARTIFACT" pom && { [ "$MODULE" = "." ] || published "$ARTIFACT" jar; }; then
+              echo "$ARTIFACT:$RELEASE_VERSION is already published."
+            else
+              echo "$ARTIFACT:$RELEASE_VERSION is not published."
+              MISSING="$MISSING,$MODULE"
+            fi
+          done
+          if [ -z "$MISSING" ]; then
+            echo "Every artifact is already on GitHub Packages at $RELEASE_VERSION; nothing to deploy."
+            exit 0
+          fi
+
+          # Install them all first, so that a module deployed without its siblings still resolves them.
+          echo "Releasing version=$RELEASE_VERSION: ${MISSING#,}"
+          mvn -B -ntp -Dstyle.color=never -Prelease,github-packages -pl "${ALL#,}" -DskipTests "${VERSION_OVERRIDE[@]}" install
+          mvn -B -ntp -Dstyle.color=never -Prelease,github-packages -pl "${MISSING#,}" -DskipTests "${VERSION_OVERRIDE[@]}" deploy
