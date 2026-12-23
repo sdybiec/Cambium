@@ -1,0 +1,222 @@
+name: Cut a release
+
+# The whole release in one run, from the release commit on main: check it, build and test it, tag it, publish to
+# GitHub Packages and Maven Central, and publish the GitHub release with its notes and the p2 update site. See
+# RELEASING.md, "Cut a release".
+#
+# Two ways in:
+#   - Run it by hand. With publish unticked (the default) it is a rehearsal, on any branch: it builds, tests and signs
+#     everything and publishes nothing. With publish ticked, on main, it is the release.
+#   - Merge the release pull request. Off until the repository variable RELEASE_ON_MERGE is "true"; then a push to
+#     main whose CHANGELOG.md has a dated section for the pom's release.version, and no tag for it yet, is a release.
+#
+# If a job fails, use "Re-run failed jobs": the publishing jobs skip what is already published. Central versions are
+# permanent, so everything that can fail cheaply runs before the tag, and the tag before anything is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Release for real (main only). Unticked: rehearse, and publish nothing"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+
+permissions:
+  contents: read
+
+# Not the called workflows' group names: a caller and its callee in one group would wait for each other.
+concurrency:
+  group: cut-release
+  cancel-in-progress: false      # never cancel a run that may be half published
+
+jobs:
+  plan:
+    name: Check the release commit
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_ON_MERGE == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: The gate detects what it claims to
+        run: java tools/ReleaseGate.java --self-test
+      - name: Decide between a release, a rehearsal and nothing
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PUBLISH: ${{ inputs.publish }}
+        run: bash tools/release/plan.sh
+      - name: Write the release notes
+        if: steps.plan.outputs.mode != 'none'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          bash tools/release/notes.sh "$VERSION" > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.mode != 'none'
+        with:
+          name: release-notes
+          path: release-notes.md
+          overwrite: true        # a re-run replaces it
+
+  # The release commit changes only CHANGELOG.md, which ci.yml does not build, so this is the commit's own test run.
+  verify:
+    name: Build and test
+    needs: plan
+    if: needs.plan.outputs.mode != 'none'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B -ntp -Dstyle.color=never -Parchetype-it install
+
+  # The Eclipse update site. It may fail without stopping the release: the Maven artifacts do not depend on it, and
+  # it can be built and attached afterwards.
+  p2:
+    name: Build the p2 update site
+    needs: plan
+    if: needs.plan.outputs.mode != 'none'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 60
+    env:
+      # Tycho 4 reads Eclipse's large p2 metadata files, which exceed JDK 25's default XML entity limits.
+      MAVEN_OPTS: -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -Djdk.xml.entityExpansionLimit=0
+    steps:
+      - uses: actions/checkout@v4
+      # The Eclipse UI bundle compiles against JDT 3.48, which needs a Java 25 compiler.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # -Prelease on both: the site is built from the bundles the first command installs, at the same version.
+      - name: Build the bundles
+        run: >
+          mvn -B -ntp -Prelease -Peclipse-ui install -DskipTests -Dbaseline.skip=true
+          -Dosgi.platform=gtk.linux.x86_64
+      - name: Build the update site
+        run: mvn -B -ntp -Prelease -f releng/pom.xml clean verify
+      - name: Collect the update site
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: bash tools/release/p2-zip.sh "$VERSION" "cambium-p2-$VERSION.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2-site
+          path: cambium-p2-*.zip
+          if-no-files-found: error
+          overwrite: true
+
+  # A rehearsal signs the exact bundle Central would get, and does not upload it.
+  rehearse-central:
+    name: Rehearse Maven Central
+    needs: [plan, verify]
+    if: needs.plan.outputs.mode == 'rehearse'
+    uses: ./.github/workflows/central.yml
+    with:
+      dry_run: true
+    secrets: inherit
+
+  tag:
+    name: Create the tag
+    needs: [plan, verify]
+    if: needs.plan.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # Annotated, on the commit this run checked and tested. A tag pushed with the workflow's own token starts no
+      # other workflow, so release.yml does not also run from it.
+      - name: Tag the release commit
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          EXISTING=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -1 | cut -f1)
+          if [ "$EXISTING" = "$GITHUB_SHA" ]; then
+            echo "$TAG is already on $GITHUB_SHA."
+            exit 0
+          elif [ -n "$EXISTING" ]; then
+            echo "::error::$TAG already exists, on $EXISTING. A version is released once."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Cambium $VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          echo "::notice::Created $TAG on $GITHUB_SHA."
+
+  packages:
+    name: GitHub Packages
+    needs: [plan, tag]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
+
+  central:
+    name: Maven Central
+    needs: [plan, tag]
+    uses: ./.github/workflows/central.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
+      auto_publish: true
+    secrets: inherit
+
+  # Last, so the release is announced only once both registries have it. p2 is waited for but may have failed.
+  github-release:
+    name: Publish the GitHub release
+    needs: [plan, p2, packages, central]
+    if: ${{ !cancelled() && needs.packages.result == 'success' && needs.central.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+      - uses: actions/download-artifact@v4
+        id: site
+        continue-on-error: true
+        with:
+          name: p2-site
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(cambium-p2-*.zip)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::warning::The p2 update site did not build, so $TAG has none. See RELEASING.md, \"The p2 update site\"."
+          else
+            printf '\n### Eclipse update site\n\nIn Eclipse, open Help > Install New Software > Add > Archive and choose `%s`, attached below.\n' \
+              "${ASSETS[0]}" >> release-notes.md
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG already has a release; updating it."
+            gh release edit "$TAG" --notes-file release-notes.md --draft=false
+            if [ ${#ASSETS[@]} -gt 0 ]; then gh release upload "$TAG" "${ASSETS[@]}" --clobber; fi
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --verify-tag --title "Cambium ${TAG#v}" --notes-file release-notes.md
+          fi
+          echo "::notice::Released $TAG. Next: the pull request that moves main to the next -SNAPSHOT."

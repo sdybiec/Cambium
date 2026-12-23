@@ -20,42 +20,81 @@ The version is a single source of truth (`release.version` in the root POM); eve
 
 ## Cut a release
 
+You merge the release pull request and start one workflow. (Once [releasing on
+merge](#releasing-when-the-release-pull-request-merges) is on, the merge starts it.) Everything after that is
+**Cut a release** (`.github/workflows/cut-release.yml`).
+
 1. **Green main.** `mvn clean verify` passes (including `examples/`).
-2. **Bump the version.** `mvn -N -Pbump -Dnewversion=X.Y.Z validate` — updates `release.version` in the
-   root and releng POMs and the two Tycho targets in lockstep. Pick the number per semver (see the
-   policy): breaking API → MAJOR, additions → MINOR, fixes → PATCH.
+2. **Set the version, if it changes.** `main` already builds the next patch, so a fixes-only release needs
+   nothing here. Otherwise `mvn -N -Pbump -Dnewversion=X.Y.Z validate`, which updates every place the version is
+   stated. Pick the number per semver (see the policy): breaking API → MAJOR, additions → MINOR, fixes → PATCH.
 3. **Update the changelog.** In `CHANGELOG.md`, rename `[Unreleased]` to `[X.Y.Z] — <date>`, add a fresh
-   empty `[Unreleased]`, and fix the compare/tag links at the bottom.
-4. **Prove every surface agrees.** `java tools/ReleaseGate.java --tag vX.Y.Z` — it checks the five
-   version surfaces the bump writes, the changelog section and links you just edited, and that the tag
-   names this commit's `release.version`. It needs only a JDK (no Python, no install), runs on every CI
-   build as well, and `--self-test` injects each drift it claims to catch. **Do not skip it on the
-   grounds that step 2 reported success:** the bump writes what it knows about, and the gate is what
-   knows whether that was everything.
-5. **Merge the release commit.** Commit the changelog as `Release X.Y.Z` on a branch, open a pull request,
-   and merge it once CI is green. **No tag exists yet, and none may until this is merged:** the tag must
-   land on the commit that holds the dated `[X.Y.Z]` section.
-6. **Create the GitHub release, which creates the tag.** On GitHub: Releases → Draft a new release, tag
-   `vX.Y.Z` (new), and as the target pick **the release commit's SHA** (Recent commits), not `main`: a
-   branch moves, and the tag is made from wherever it points when you publish. Paste the changelog section
-   as the notes, in the Write tab, as raw Markdown, with links to `docs/` made absolute
-   (`https://github.com/sdybiec/Cambium/blob/vX.Y.Z/docs/…`). Publishing it creates the tag.
-   The `v` prefix is not optional — every compare link in `CHANGELOG.md` is built as `compare/vA...vB`
-   and the release workflow fires on `v*`. The gate refuses a bare tag for that reason. (Locally, the same
-   is `git tag -a vX.Y.Z -m "Cambium X.Y.Z" <release commit>` and pushing the tag.)
-7. **Publish Maven artifacts.** The tag starts the **Release to GitHub Packages** workflow, which publishes it
-   there ([below](#publishing-to-github-packages)). Then run **Publish to Maven Central** on the tag and click
-   *Publish* in the Central Portal ([below](#publish-to-maven-central)). Both run the gate on the tag first,
-   so a tag on the wrong commit publishes nothing ([below](#a-tag-on-the-wrong-commit)).
-8. **Publish the p2 update site.** Build the Tycho releng module (`releng/`), which assembles the
-   feature + update site under `releng/…/repository/target/repository`. Host that directory as the p2
-   site (e.g. GitHub Pages or a static server) and record the URL in the release notes.
-9. **Back to development.** `mvn -N -Pbump -Dnewversion=X.Y.(Z+1) validate`, and by hand
-   `EModelProjectSpec`'s last-resort version, so `main` builds `X.Y.(Z+1)-SNAPSHOT` again; merge it in a
-   pull request. Only after the tag exists: merged earlier, it would move `main` past the release commit.
+   empty `[Unreleased]`, and fix the compare/tag links at the bottom. The section becomes the GitHub release's
+   notes, its relative links made absolute, so write it for that reader.
+4. **Prove every surface agrees.** `java tools/ReleaseGate.java --tag vX.Y.Z` — it checks every place that
+   states the version, the changelog section and links you just edited, and that the tag names this commit's
+   `release.version`. It needs only a JDK (no Python, no install), runs on every CI build as well, and
+   `--self-test` injects each drift it claims to catch. **Do not skip it on the grounds that step 2 reported
+   success:** the bump writes what it knows about, and the gate is what knows whether that was everything.
+5. **Merge the release commit.** Commit it as `Release X.Y.Z` on a branch, open a pull request, and merge it
+   once CI is green. Do not create the tag or the GitHub release: the workflow does.
+6. **Run the workflow.** Actions → **Cut a release** → Run workflow, on `main`, with **publish** ticked (or
+   `gh workflow run cut-release.yml --ref main -f publish=true`). It:
+   1. runs the gate, and refuses unless it is on `main`, the changelog section is dated, and the tag is new;
+   2. builds and tests the release commit in full, because CI does not build a commit that changes only
+      `CHANGELOG.md`;
+   3. creates the annotated tag `vX.Y.Z` on that commit;
+   4. publishes to [GitHub Packages](#publishing-to-github-packages) and [Maven
+      Central](#publish-to-maven-central), with no click in the Central Portal;
+   5. publishes the GitHub release, with the notes and [the p2 update site](#the-p2-update-site) attached.
+7. **Back to development.** `mvn -N -Pbump -Dnewversion=X.Y.(Z+1) validate`, so `main` builds
+   `X.Y.(Z+1)-SNAPSHOT` again; merge it in a pull request. Only after the tag exists: merged earlier, `main`
+   would no longer be the release commit.
+
+**Step 6.4 cannot be undone.** Nothing is published before the tag, and the tag is not created until the full
+build has passed, but a version on Maven Central is permanent.
+
+### Rehearse a release
+
+Run **Cut a release** with **publish** unticked, on any branch. It runs the gate, the full build, the p2 build and
+the Central bundle, signed with the real key, and publishes nothing: no tag, no upload, no release. The notes are
+in the run's summary, and the p2 site is among its artifacts. Between releases, when the changelog has no section
+for the version yet, it uses `[Unreleased]` for the notes. Rehearse whenever the release process itself has changed.
+
+### Releasing when the release pull request merges
+
+Set the repository variable **`RELEASE_ON_MERGE`** to `true` (Settings → Secrets and variables → Actions →
+Variables), and step 5 starts step 6: a push to `main` that changes `CHANGELOG.md` is a release when the file has a
+dated section for `release.version` and that version has no tag. Any other push does nothing. It is off until a
+release has gone through by hand. **Once it is on, merging a dated section publishes it permanently.** Unset the
+variable to turn it off.
+
+### If a release stops half way
+
+Open the run and choose **Re-run failed jobs**. The jobs that publish ask each registry what it already has and
+publish only the rest, and the tag step accepts its own tag. If the run can no longer be repeated, or the fix has to
+come from a newer commit:
+
+- **GitHub Packages:** run **Release to GitHub Packages** on the tag.
+- **Maven Central:** run **Publish to Maven Central** on the tag, with *auto_publish* ticked.
+- **The GitHub release:** draft it on the existing tag, with the changelog section as its notes.
+
+### The p2 update site
+
+The release carries the Eclipse update site as `cambium-p2-X.Y.Z.zip`. In Eclipse: **Help → Install New Software →
+Add → Archive**, and choose the zip. If its build failed, the release goes out without it and the run says so. Build
+it by hand, with JDK 25 and the `MAVEN_OPTS` in `cut-release.yml`, and attach it to the release:
+
+```sh
+git checkout vX.Y.Z
+mvn -Prelease -Peclipse-ui install -DskipTests
+mvn -Prelease -f releng/pom.xml clean verify
+tools/release/p2-zip.sh X.Y.Z cambium-p2-X.Y.Z.zip
+```
 
 ### A tag on the wrong commit
 
+This can happen only when a tag or a GitHub release is made by hand; **Cut a release** tags the commit it checked.
 GitHub creates a release's tag when the release is published, from its target. If the target was `main`
 before the release commit was merged (as happened with 1.2.0), the tag names a commit whose changelog still
 says `[Unreleased]`. The release workflows then stop at the gate, publish nothing, and say so:
@@ -69,9 +108,7 @@ To fix it:
 1. Delete the GitHub release (its page → Delete). The tag stays.
 2. Delete the tag: Releases → Tags → `vX.Y.Z` → Delete tag. GitHub offers this only once no release uses
    the tag; locally, `git push origin :refs/tags/vX.Y.Z`.
-3. Merge the release commit, if it is not merged yet, and create the release again as in step 6, targeting
-   its SHA.
-4. Run **Publish to Maven Central** on the new tag. The GitHub Packages workflow runs on its own.
+3. Merge the release commit, if it is not merged yet, and run **Cut a release** as in step 6.
 
 Nothing reached either registry while the tag was wrong, so there is nothing to withdraw.
 
@@ -102,10 +139,11 @@ signatures. It publishes the same ten artifacts as GitHub Packages (listed
 
 The workflow checks all four first and names any that are missing.
 
-### Each release
+### Publishing a tag by hand
 
-1. Cut the release as above, through step 6: the release commit merged, and the GitHub release, and so the tag,
-   created on it. The tag's commit must contain the
+**Cut a release** does this for you. Run the workflow yourself only to finish a release that stopped half way.
+
+1. The release's tag must exist, on its release commit. The tag's commit must contain the
    `central` profile and `.github/workflows/central.yml`, so the first release Central can get is the first one
    tagged after they were added.
 2. Run **Publish to Maven Central** on the release's **tag**: Actions → Publish to Maven Central → Run workflow,
@@ -153,12 +191,12 @@ test-fixture, harness, and `examples/` demo modules are **not** published. The E
 longer one of these modules: it is [ModelForge](https://github.com/sdybiec/ModelForge)
 (`com.humanfactor.modelforge:modelforge-maven-plugin`), released from its own repository.
 
-**Publish (CI).** Run the **“Release to GitHub Packages”** workflow (`.github/workflows/release.yml`):
-`workflow_dispatch` it (optionally entering a version), or push a `v*` tag. It deploys everything above as
+**Publish (CI).** **Cut a release** runs the **“Release to GitHub Packages”** workflow
+(`.github/workflows/release.yml`). To run it alone, `workflow_dispatch` it on the release's tag, or push a `v*` tag. It deploys everything above as
 a release (`-Prelease` drops `-SNAPSHOT`) using the built-in `GITHUB_TOKEN` (`packages: write`). GitHub
 Packages rejects re-publishing an existing release version, so bump
-(`mvn -N -Pbump -Dnewversion=X.Y.Z validate`) and commit before publishing anew; a run for a version that is
-already published (such as the tag push after a dispatch release) skips the deploy.
+(`mvn -N -Pbump -Dnewversion=X.Y.Z validate`) and commit before publishing anew; a run publishes only the
+artifacts that are missing at the version, so a repeated run finishes a partial publish.
 
 **Publish (local).** With a `<server id="github">` in `settings.xml` (username = your GitHub login,
 password = a PAT with `write:packages`):

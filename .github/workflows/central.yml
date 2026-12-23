@@ -6,7 +6,10 @@ name: Publish to Maven Central
 # javadoc jars. See RELEASING.md, "Publish to Maven Central", for the one-time setup (namespace, Portal token, GPG
 # key) and the four secrets this needs.
 #
-# Run it on the release's tag. By default the validated deployment waits in the Portal until you click "Publish"
+# "Cut a release" (cut-release.yml) calls this as one of its steps, with the tag it has just created and auto_publish
+# on; its rehearsal calls it with dry_run, which builds and signs the bundle and does not upload it.
+#
+# To run it by hand, run it on the release's tag. By default the validated deployment waits in the Portal until you click "Publish"
 # there; tick auto_publish to publish as soon as it validates. Central versions are permanent: they can never be
 # changed or deleted.
 
@@ -19,6 +22,31 @@ on:
         type: string
       auto_publish:
         description: "Publish as soon as Central validates it (otherwise click Publish in the Central Portal)"
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: "Build and sign the bundle, and upload nothing"
+        required: false
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      tag:
+        description: "The release tag to publish, vX.Y.Z (blank only for a dry run)"
+        required: false
+        type: string
+        default: ''
+      version:
+        description: "Leave out: the version is the tagged commit's release.version"
+        required: false
+        type: string
+        default: ''
+      auto_publish:
+        required: false
+        type: boolean
+        default: false
+      dry_run:
         required: false
         type: boolean
         default: false
@@ -53,6 +81,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -76,10 +106,13 @@ jobs:
       # The release-day gate, as in release.yml. Run on a tag, the tag must name this commit's release.version; a
       # run from a branch may override the version, so it checks only that the stated versions agree.
       - name: Check that every stated version agrees
+        env:
+          # A caller's ref is its own (main), so the tag it passes comes first.
+          TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
           java tools/ReleaseGate.java --self-test
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            java tools/ReleaseGate.java --tag "${{ github.ref_name }}"
+          if [ -n "$TAG" ]; then
+            java tools/ReleaseGate.java --tag "$TAG"
           else
             java tools/ReleaseGate.java
           fi
@@ -91,6 +124,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
           INPUT_VERSION: ${{ inputs.version }}
           AUTO_PUBLISH: ${{ inputs.auto_publish }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           # The version becomes the Maven version exactly as typed, and Central versions are permanent, so refuse
           # anything but X.Y.Z before publishing.
@@ -111,6 +145,20 @@ jobs:
           # The published modules, as in release.yml: test fixtures, the harness and examples/ are not published.
           PROJECTS="emodel,emodel-partitioning,emodel-tools-core,emodel-maven-plugin,evolutionbuilder,evolutionbuilder.projectmap,projectmap,projectmap.standalone,emodel-archetype"
           ARTIFACTS="emodel-parent emodel emodel-partitioning emodel-tools-core emodel-maven-plugin com.humanfactor.emf.emodel.evolutionbuilder com.humanfactor.emf.emodel.evolutionbuilder.projectmap com.humanfactor.emf.util.projectmap com.humanfactor.emf.util.projectmap.standalone emodel-archetype"
+
+          if [ "$DRY_RUN" = "true" ]; then
+            mvn -B -ntp -Dstyle.color=never -Prelease,central -pl "$PROJECTS" -am -DskipTests $VERSION_OVERRIDE \
+                -DskipUpload=true deploy
+            BUNDLE=target/central-publishing/central-bundle.zip
+            for ARTIFACT in $ARTIFACTS; do
+              unzip -l "$BUNDLE" | grep -qF "/${ARTIFACT}/${RELEASE_VERSION}/${ARTIFACT}-${RELEASE_VERSION}.pom.asc" || {
+                echo "::error::The Central bundle has no signed ${ARTIFACT}:${RELEASE_VERSION}."
+                exit 1
+              }
+            done
+            echo "::notice::Dry run: the signed Central bundle for ${RELEASE_VERSION} is complete. Nothing was uploaded."
+            exit 0
+          fi
 
           # Skip, rather than fail, when this version is already on Central. 200 means published; 404 means not
           # (yet) synced to repo1, which can lag a publish by up to 30 minutes, so the publisher is also told to
