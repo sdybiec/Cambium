@@ -28,11 +28,11 @@ jobs:
       # Tycho 4 reads Eclipse's large p2 metadata files, which exceed JDK 25's default XML entity limits.
       MAVEN_OPTS: -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -Djdk.xml.entityExpansionLimit=0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The Eclipse UI bundle compiles against JDT 3.48, which needs a Java 25 compiler.
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload the captures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: doc-captures
           path: docs/ide/
