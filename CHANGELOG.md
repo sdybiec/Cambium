@@ -12,6 +12,19 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Feature maps with attribute values migrate.** A step failed with an `IndexOutOfBoundsException` if a
+  feature map held anything but references: `VersionCopier` read those entries from the new map instead of
+  the old one. It now copies them in their order, turns an enumeration's value into the target version's
+  literal, and keeps the text, CDATA and comments of mixed content.
+- **A step can drop a feature map or some of its entries.** Without a feature for them in the target version,
+  they are left out instead of failing the step.
+- **The check for lost values covers feature maps** (`checkValuesCarried`, `ValueCarryPolicy`). It reports a map
+  that was left out, or that has fewer entries than before. Call `declareHandled` for the entries' features, or
+  for the map, if a step drops them on purpose. A strict check can now fail for a map whose loss it didn't
+  notice before.
+
 ## [2.3.1] — 2026-12-21
 
 ### Fixed

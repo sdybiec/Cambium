@@ -10,8 +10,11 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EAttribute;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EClassifier;
+import org.eclipse.emf.ecore.EDataType;
+import org.eclipse.emf.ecore.EEnum;
 import org.eclipse.emf.ecore.EFactory;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EPackage;
@@ -24,6 +27,7 @@ import org.eclipse.emf.ecore.util.InternalEList;
 import org.eclipse.emf.ecore.util.FeatureMap;
 import org.eclipse.emf.ecore.util.FeatureMapUtil;
 import org.eclipse.emf.ecore.xmi.XMIResource;
+import org.eclipse.emf.ecore.xml.type.XMLTypePackage;
 
 import com.humanfactor.emf.emodel.EModel;
 import com.humanfactor.emf.emodel.EModelEvolution;
@@ -610,8 +614,9 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 	 * the source (not derived, transient or a container reference) must have a counterpart in the copy that holds
 	 * one, as many values for a many-valued feature, unless the step {@linkplain #declareHandled handles} it itself.
 	 * A value is carried if the target holds the same value or any other: a step may transform it. Containments
-	 * and references count their elements, so a child or a link the copy left out is a loss too. Call after the
-	 * copy, its references and {@code finalize}.
+	 * and references count their elements, so a child or a link the copy left out is a loss too. So does a feature
+	 * map, without the entries of features that the step handles. Call after the copy, its references and
+	 * {@code finalize}.
 	 *
 	 * @since 2.0.0
 	 */
@@ -626,7 +631,7 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 			for (EStructuralFeature feature : source.eClass().getEAllStructuralFeatures()) {
 				if (feature.isDerived() || feature.isTransient() || feature.isVolatile()
 						|| feature instanceof EReference && ((EReference) feature).isContainer()
-						|| FeatureMapUtil.isFeatureMap(feature) || !source.eIsSet(feature)) {
+						|| !source.eIsSet(feature)) {
 					continue;
 				}
 				ValueLoss loss = lossOf(source, copy, feature);
@@ -677,7 +682,11 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 					"held " + shown(source.eGet(feature, false)) + "; " + copy.eClass().getName() + " has no feature for it");
 		}
 		if (feature.isMany()) {
-			int held = ((List<?>) source.eGet(feature, false)).size();
+			int held = FeatureMapUtil.isFeatureMap(feature) ? entriesToCarry(source, feature)
+					: ((List<?>) source.eGet(feature, false)).size();
+			if (held == 0) {
+				return null;
+			}
 			int carried = target.isMany() ? ((List<?>) copy.eGet(target, false)).size()
 					: copy.eIsSet(target) ? 1 : 0;
 			if (carried == 0) {
@@ -695,6 +704,18 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 		}
 		return new ValueLoss(ValueLoss.Kind.NOT_CARRIED, className, id, feature.getName(),
 				"held " + shown(source.eGet(feature, false)) + ", " + target.getName() + " is unset");
+	}
+
+	/** How many entries of a feature map the step has to carry: all but those of features it handles itself. */
+	private int entriesToCarry(EObject source, EStructuralFeature featureMapFeature) {
+		FeatureMap featureMap = (FeatureMap) source.eGet(featureMapFeature, false);
+		int count = 0;
+		for (int k = 0, size = featureMap.size(); k < size; ++k) {
+			if (!isHandled(source, featureMap.getEStructuralFeature(k))) {
+				++count;
+			}
+		}
+		return count;
 	}
 
 	/** Whether two values are the same across versions: equal, or naming the same literal or object. */
@@ -747,18 +768,34 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 	}
 
 	/**
-	 * Copies the feature as a FeatureMap.
+	 * Copies the feature as a FeatureMap: the entries of references and, in between, those of attributes, in the
+	 * source's order. An entry whose feature the target version doesn't have is left out, as is the whole map if
+	 * the target version has no feature map for it.
 	 *
 	 * @param eObject            The EObject from which the feature is copied
 	 * @param eStructuralFeature The feature which needs to be copied.
 	 */
 	private void copyFeatureMap(EObject eObject, EStructuralFeature eStructuralFeature) {
 		FeatureMap featureMap = (FeatureMap) eObject.eGet(eStructuralFeature);
-		FeatureMap copyFeatureMap = (FeatureMap) get(eObject).eGet(getTarget(eStructuralFeature));
+		if (featureMap.isEmpty()) {
+			return;
+		}
+		EStructuralFeature copyFeatureMapFeature = getTarget(eStructuralFeature);
+		if (copyFeatureMapFeature == null || !FeatureMapUtil.isFeatureMap(copyFeatureMapFeature)) {
+			if (copyFeatureMapFeature != null) {
+				warnOnce(eStructuralFeature, "Can't copy the feature map '" + eStructuralFeature.getName()
+						+ "', its target '" + copyFeatureMapFeature.getName() + "' is not a feature map");
+			}
+			return;
+		}
+		FeatureMap copyFeatureMap = (FeatureMap) get(eObject).eGet(copyFeatureMapFeature);
 		int copyFeatureMapSize = copyFeatureMap.size();
 		for (int k = 0, featureMapSize = featureMap.size(); k < featureMapSize; ++k) {
 			EStructuralFeature feature = featureMap.getEStructuralFeature(k);
-			EStructuralFeature copyFeature = getTarget(feature);
+			EStructuralFeature copyFeature = getEntryTarget(feature);
+			if (copyFeature == null) {
+				continue;
+			}
 			if (feature instanceof EReference) {
 				Object referencedEObject = featureMap.getValue(k);
 				Object copyReferencedEObject = get(referencedEObject);
@@ -783,10 +820,51 @@ public abstract class VersionCopier extends EcoreUtil.Copier {
 					}
 				}
 			} else {
-				copyFeatureMap.add(copyFeatureMap.get(k));
+				copyFeatureMapValue((EAttribute) feature, copyFeature, featureMap.getValue(k), copyFeatureMap);
 			}
 		}
 
+	}
+
+	/**
+	 * The target feature of a feature map's entry. The text, CDATA and comments of mixed content are features of
+	 * EMF's own XML type package, which has no versions, so they stand for themselves.
+	 */
+	private EStructuralFeature getEntryTarget(EStructuralFeature feature) {
+		return feature.getEContainingClass().getEPackage() == XMLTypePackage.eINSTANCE ? feature : getTarget(feature);
+	}
+
+	/**
+	 * Adds the value of an attribute's entry to the target feature map. The value of an enumeration becomes the
+	 * target version's literal of the same name. A value whose type changed otherwise can't be copied, as for an
+	 * attribute outside a feature map: it is left out with a warning, and the step has to carry it.
+	 */
+	private void copyFeatureMapValue(EAttribute attribute, EStructuralFeature copyFeature, Object value,
+			FeatureMap copyFeatureMap) {
+		if (copyFeature instanceof EAttribute) {
+			EDataType type = attribute.getEAttributeType();
+			EDataType copyType = ((EAttribute) copyFeature).getEAttributeType();
+			if (type instanceof EEnum && copyType instanceof EEnum) {
+				String literal = EcoreUtil.convertToString(type, value);
+				copyFeatureMap.add(copyFeature, EcoreUtil.createFromString(copyType, literal));
+				return;
+			}
+			if (!(type instanceof EEnum) && !(copyType instanceof EEnum)
+					&& type.getInstanceClass() == copyType.getInstanceClass()) {
+				copyFeatureMap.add(copyFeature, value);
+				return;
+			}
+		}
+		warnOnce(attribute, "Can't copy the values of '" + attribute.getName()
+				+ "' in a feature map, the type of its target '" + copyFeature.getName() + "' differs");
+	}
+
+	private void warnOnce(EStructuralFeature feature, String message) {
+		if (!loggedFeatureProblems.contains(feature)) {
+			loggedFeatureProblems.add(feature);
+			logger.warn(message);
+			warning(new UpgradeProblem(message, targetEModel));
+		}
 	}
 
 	/**
