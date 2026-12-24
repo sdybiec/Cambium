@@ -476,7 +476,8 @@ everything structurally identical automatically, so the developer only codes the
   matching `packageId` across `EPackageEvolution`s (handles root **and** dependent
   sub-packages).
 - **Reference handling:** copies non-container references; skips parent uplinks;
-  supports `FeatureMap`s.
+  supports `FeatureMap`s, with entries of references, attributes and mixed-content text. An entry whose
+  feature has no counterpart, or an attribute's whose type changed, is left out; `finalize` can add it.
 - **`copyXMIIDs()`:** preserves XMI IDs from source to copied objects.
 - **Problem collection:** accumulates errors/warnings instead of failing fast.
 
