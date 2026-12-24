@@ -33,7 +33,7 @@
     <!-- CI-friendly version, matching the main reactor (the root `bump` profile keeps release.version
          in sync here). Dev develops as ${release.version}-SNAPSHOT; `mvn -Prelease` builds against the
          release bundles (see the release profile below). -->
-    <release.version>2.3.2</release.version>
+    <release.version>2.3.3</release.version>
     <revision>${release.version}-SNAPSHOT</revision>
     <tycho.version>4.0.8</tycho.version>
     <!-- Tessera, for Cambium (Out-of-Core Migration): keep it at the main reactor's tessera.version. -->
