@@ -12,6 +12,8 @@ numbering. Those releases are kept below, under *Before 1.0.0*, as history. For 
 
 ## [Unreleased]
 
+## [2.3.2] — 2026-12-24
+
 ### Fixed
 
 - **Feature maps with attribute values migrate.** A step failed with an `IndexOutOfBoundsException` if a
@@ -765,7 +767,8 @@ rename detection, `reconcile-migrator`, `generate-runtime`, `doctor`, `lineage-d
 tooling (wizards, Lineage view, marker quick-fixes, batch-upgrade launch), the Maven archetype, the
 Tycho feature + p2 update site, and the batch/single CLIs.
 
-[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/sdybiec/Cambium/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/sdybiec/Cambium/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/sdybiec/Cambium/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/sdybiec/Cambium/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/sdybiec/Cambium/compare/v2.1.1...v2.2.0
