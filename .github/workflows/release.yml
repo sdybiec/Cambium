@@ -46,6 +46,7 @@ jobs:
   release:
     name: Deploy to GitHub Packages
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,7 +98,9 @@ jobs:
           # The version this run would publish: the dispatch override, else the pom's release.version.
           RELEASE_VERSION="$INPUT_VERSION"
           if [ -z "$RELEASE_VERSION" ]; then
-            RELEASE_VERSION=$(mvn -B -q -N help:evaluate -Dexpression=release.version -DforceStdout)
+            # Read it from the pom, not through Maven, which may first download plugins: such a call once hung for 54
+            # minutes with nothing in the log and failed 2.3.2's first Central run.
+            RELEASE_VERSION=$(sed -n 's:.*<release\.version>\([^<]*\)</release\.version>.*:\1:p' pom.xml | head -1)
           fi
 
           # GitHub Packages answers a GET for a published file with a 302 redirect to its storage, not a
@@ -106,7 +109,7 @@ jobs:
           published() {
             local URL="https://maven.pkg.github.com/sdybiec/Cambium/com/humanfactor/emf/$1/${RELEASE_VERSION}/$1-${RELEASE_VERSION}.$2"
             local CODE
-            CODE=$(curl -sS --retry 4 --retry-all-errors -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$URL" || true)
+            CODE=$(curl -sS --max-time 60 --retry 4 --retry-all-errors -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$URL" || true)
             case "$CODE" in
               2??|3??) return 0 ;;
               404) return 1 ;;
