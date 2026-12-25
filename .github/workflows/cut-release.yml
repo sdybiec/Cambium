@@ -37,6 +37,7 @@ jobs:
     name: Check the release commit
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_ON_MERGE == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       version: ${{ steps.plan.outputs.version }}
@@ -75,6 +76,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -137,6 +139,7 @@ jobs:
     needs: [plan, verify]
     if: needs.plan.outputs.mode == 'release'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -187,6 +190,7 @@ jobs:
     needs: [plan, p2, packages, central]
     if: ${{ !cancelled() && needs.packages.result == 'success' && needs.central.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:

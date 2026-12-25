@@ -62,6 +62,8 @@ jobs:
   central:
     name: Publish to Maven Central
     runs-on: ubuntu-latest
+    # Central can take half an hour to publish a validated deployment, and this job waits for it.
+    timeout-minutes: 60
     steps:
       # Fail with the names of what is missing, before anything is built or signed.
       - name: Check the publishing secrets
@@ -138,7 +140,9 @@ jobs:
           fi
           RELEASE_VERSION="$INPUT_VERSION"
           if [ -z "$RELEASE_VERSION" ]; then
-            RELEASE_VERSION=$(mvn -B -q -N help:evaluate -Dexpression=release.version -DforceStdout)
+            # Read it from the pom, not through Maven, which may first download plugins: such a call once hung for 54
+            # minutes with nothing in the log and failed 2.3.2's first Central run.
+            RELEASE_VERSION=$(sed -n 's:.*<release\.version>\([^<]*\)</release\.version>.*:\1:p' pom.xml | head -1)
           fi
 
           # The published modules, as in release.yml: test fixtures, the harness and examples/ are not published.
@@ -168,7 +172,7 @@ jobs:
           PUBLISHED=0
           for ARTIFACT in $ARTIFACTS; do
             TOTAL=$((TOTAL+1))
-            CODE=$(curl -sS --retry 6 --retry-all-errors --retry-max-time 180 -o /dev/null -w '%{http_code}' "${CENTRAL}/${ARTIFACT}/${RELEASE_VERSION}/${ARTIFACT}-${RELEASE_VERSION}.pom" || echo "000")
+            CODE=$(curl -sS --max-time 60 --retry 6 --retry-all-errors --retry-max-time 180 -o /dev/null -w '%{http_code}' "${CENTRAL}/${ARTIFACT}/${RELEASE_VERSION}/${ARTIFACT}-${RELEASE_VERSION}.pom" || echo "000")
             case "$CODE" in
               200) echo "${ARTIFACT}:${RELEASE_VERSION} is already on Maven Central."; PUBLISHED=$((PUBLISHED+1)) ;;
               404) echo "${ARTIFACT}:${RELEASE_VERSION} is not on Maven Central." ;;
